@@ -42,7 +42,13 @@ export default async function Home() {
         <div className="mt-6 grid gap-10 md:grid-cols-2 md:gap-8">
           <a href="https://meetkaeden.site" target="_blank" rel="noopener" className="group block">
             <div className="lp-frame overflow-hidden border border-line group-hover:border-muted">
-              <ScaledFrame src="/kaeden" width={1280} height={800} title="meetkaeden.site" />
+              <Image
+                src="/examples/kaeden-site.jpg"
+                alt="meetkaeden.site"
+                width={2000}
+                height={1250}
+                className="aspect-[16/10] w-full object-cover object-top"
+              />
             </div>
             <p className="lp-caption mt-3 flex justify-between text-sm">
               <span className="group-hover:text-gold">meetkaeden.site ↗</span>
