@@ -244,12 +244,25 @@ export default async function Home() {
           <h2 className="bi-h2 mt-4">Hi, I&apos;m Kaeden.</h2>
           <div className="mt-5 flex max-w-xl flex-col gap-4 text-lg leading-relaxed text-muted">
             <p>
-              I&apos;m a student at UCCS studying Electrical Engineering, and I&apos;ve been building websites for myself
-              and the people around me.
+              I started building websites as a hobby with my dad. We built whatever came to mind, and we had a ton of fun
+              doing it.
             </p>
             <p>
-              What I&apos;ve learned is that people don&apos;t just remember how a site looked. They remember whether
-              someone was there when they needed help. BRANDIT is built on that.
+              When I got to college, I wanted something to bring to job fairs that showed more personality than a paper
+              resume. So I built my own website.
+            </p>
+            <p>
+              Then my friends saw it and loved it. They started asking me to teach them how to make their own, or to just
+              make one for them. So I did.
+            </p>
+            <p>
+              From there I started working with local business owners and the clubs I&apos;m part of. My work grew past
+              websites into management and security systems, and into tracking tools that show owners how much traffic
+              their site gets, and when and where it&apos;s coming from.
+            </p>
+            <p className="text-ink">
+              Every one of those projects started with someone I knew. That&apos;s still how I want to work: you, me, and
+              a site we&apos;re both proud of.
             </p>
           </div>
         </div>

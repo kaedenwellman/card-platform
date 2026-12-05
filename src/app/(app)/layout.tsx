@@ -32,7 +32,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1 py-8">{children}</main>
         <footer className="app-footer flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted">
           <span className="font-serif text-ink">BRANDIT</span>
-          <span>Built and looked after by Kaeden Wellman</span>
+          <span>Built and looked after by Kaeden Wellman, in partnership with OBmedia</span>
           <span className="flex-1" />
           <Link href="/terms" className="hover:text-ink">
             Terms
