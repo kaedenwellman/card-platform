@@ -221,3 +221,61 @@ export const inquiries = pgTable(
   },
   (t) => [index("inquiries_created_idx").on(t.createdAt), index("inquiries_email_idx").on(t.email, t.createdAt)],
 );
+
+// ---------- Client portal (done-for-you projects) ----------
+// Kaeden adds a project for a client's email; when someone signs in with that email they see it
+// at /portal. Stages are shown to the client as a progress bar.
+export const projectStage = pgEnum("project_stage", ["kickoff", "content", "design", "build", "review", "launched"]);
+
+export const clientProjects = pgTable(
+  "client_projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientEmail: text("client_email").notNull(), // lowercase; the client signs in with this
+    clientName: text("client_name").notNull().default(""),
+    businessName: text("business_name").notNull().default(""),
+    stage: projectStage("stage").notNull().default("kickoff"),
+    statusNote: text("status_note").notNull().default(""), // what's happening right now, from Kaeden
+    siteUrl: text("site_url"), // preview or live link, once there is one
+    templatePicks: jsonb("template_picks").$type<string[]>().notNull().default([]),
+    cardDesign: jsonb("card_design").$type<{ design: string; palette: string; name: string; line: string; phone: string; email: string } | null>(),
+    ...timestamps,
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("client_projects_email_idx").on(t.clientEmail)],
+);
+
+export const projectFiles = pgTable(
+  "project_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => clientProjects.id, { onDelete: "cascade" }),
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    pathname: text("pathname").notNull(), // private Blob path under portal/
+    fileName: text("file_name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_files_project_idx").on(t.projectId, t.createdAt)],
+);
+
+export const messageKind = pgEnum("message_kind", ["comment", "concern", "update"]);
+
+export const projectMessages = pgTable(
+  "project_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => clientProjects.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    fromAdmin: boolean("from_admin").notNull().default(false),
+    kind: messageKind("kind").notNull().default("comment"),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_messages_project_idx").on(t.projectId, t.createdAt)],
+);

@@ -299,3 +299,12 @@ ADMIN_EMAILS                  # comma-separated, for takedowns and reports
 - [ ] Whether meetkaeden.site moves onto the platform as its first profile or stays separate
 
 @AGENTS.md
+
+## Client portal (done-for-you, added 2026-12)
+
+BRANDIT builds sites for clients; the portal is the shared space between Kaeden and each client.
+
+- `/portal`: admins (ADMIN_EMAILS) see every project and add new ones by client email (the client is emailed an invite). Clients see their project once they sign in with that email; sign-in and sign-up land here.
+- `/portal/[id]`: status (6 stages + a note + site link, set by admins and emailed to the client), photo/video dropbox (private Blob under `portal/{projectId}/`, served only to people on the project by `/api/portal/file/[id]`, 500 MB per file), comments & concerns thread (emails the other side), business card playground (saves a favorite), and website-style picks.
+- `/portal/templates`: the 47 website starting points (`src/lib/site-templates.ts`, rendered by `src/components/site-templates/`), filterable by family; clients heart up to 12. Full previews at `/templates/[id]` (public, noindex). Previews use a fictional bakery and stand-in artwork in `public/templates/art/` (no stock-photo access from the build environment); swap in real photos there later.
+- Tables: `client_projects`, `project_files`, `project_messages` (migration 0007).

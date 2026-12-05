@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { emailLog, profiles, users } from "@/db/schema";
 import { siteOrigin } from "@/lib/card";
 import { LEGAL } from "@/lib/legal";
-import { inquiryEmail, paymentFailedEmail, reportReceivedEmail, siteLiveEmail, sitePausedEmail, siteRemovedEmail, type Message } from "./templates";
+import { inquiryEmail, paymentFailedEmail, portalEmail, reportReceivedEmail, siteLiveEmail, sitePausedEmail, siteRemovedEmail, type Message } from "./templates";
 
 // RESEND_API_KEY and EMAIL_FROM (e.g. "Cards <hello@yourdomain.com>", on a domain verified in Resend).
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -157,4 +157,16 @@ export async function notifyInquiry(i: { id: string; name: string; email: string
     .catch((err: unknown) => ({ error: { message: String(err) } }));
   if (error) console.error(`Inquiry ${i.id} email failed: ${error.message}`);
   return !error;
+}
+
+// Client-portal notices. Plain sends (no dedupe log): each message or update is its own event.
+// Never throws; a failed email is logged and the portal action still succeeds.
+export async function notifyPortal(to: string | string[], m: { heading: string; lines: string[]; path: string; linkLabel: string }, replyTo?: string) {
+  const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  if (!emailConfigured() || !list.length) return;
+  const msg = portalEmail({ heading: m.heading, lines: m.lines, link: `${siteOrigin()}${m.path}`, linkLabel: m.linkLabel });
+  const { error } = await resend()
+    .emails.send({ from: process.env.EMAIL_FROM!, to: list, replyTo, subject: msg.subject, html: msg.html, text: msg.text })
+    .catch((err: unknown) => ({ error: { message: String(err) } }));
+  if (error) console.error(`Portal email "${m.heading}" failed: ${error.message}`);
 }

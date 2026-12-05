@@ -186,3 +186,12 @@ ${rows.map(([k, v]) => `<tr><td style="padding:2px 14px 2px 0;color:#7a6e64">${k
   const text = [`New project inquiry from ${name}`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", message || "(no message)"].join("\n");
   return { subject: `New inquiry: ${name} (${need})`, html, text };
 }
+
+// Client-portal notices: a new message, upload, or status change. One short note and a link.
+export function portalEmail({ heading, lines, link, linkLabel }: { heading: string; lines: string[]; link: string; linkLabel: string }): Message {
+  return {
+    subject: heading,
+    html: layout({ heading: esc(heading), paragraphs: lines.map((l) => esc(l).replace(/\n/g, "<br>")), button: { label: linkLabel, href: link } }),
+    text: [heading, "", ...lines, "", `${linkLabel}: ${link}`].join("\n"),
+  };
+}

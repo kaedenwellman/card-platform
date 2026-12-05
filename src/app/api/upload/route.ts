@@ -2,6 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import { issueSignedToken } from "@vercel/blob";
 import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client";
 import { MAX_PHOTO_BYTES, MAX_RESUME_BYTES } from "@/lib/limits";
+import { accessibleProject } from "@/lib/portal";
+import { MAX_PORTAL_FILE_BYTES, PORTAL_FILE_TYPES } from "@/lib/portal-shared";
 
 const RULES = [
   {
@@ -28,8 +30,15 @@ export async function POST(request: Request) {
       body,
       request,
       getSignedToken: async (pathname) => {
-        const rule = RULES.find((r) => pathname.startsWith(`${r.folder}/${userId}/`));
-        if (!rule || pathname.includes("..")) throw new Error("Invalid upload path");
+        if (pathname.includes("..")) throw new Error("Invalid upload path");
+        let rule = RULES.find((r) => pathname.startsWith(`${r.folder}/${userId}/`));
+        // Client-portal photos and videos: portal/{projectId}/{random}.{ext}, for people on that project.
+        const portal = pathname.match(/^portal\/([0-9a-f-]{36})\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/);
+        if (portal) {
+          if (!(await accessibleProject(portal[1]))) throw new Error("You can't upload to this project");
+          rule = { folder: "portal", allowedContentTypes: PORTAL_FILE_TYPES, maximumSizeInBytes: MAX_PORTAL_FILE_BYTES };
+        }
+        if (!rule) throw new Error("Invalid upload path");
         const limits = { allowedContentTypes: rule.allowedContentTypes, maximumSizeInBytes: rule.maximumSizeInBytes };
         const token = await issueSignedToken({
           pathname,

@@ -16,6 +16,7 @@ export const config = {
     "/dashboard/:path*",
     "/card/:path*",
     "/admin/:path*",
+    "/portal/:path*",
     "/preview",
     "/sign-in/:path*",
     "/sign-up/:path*",

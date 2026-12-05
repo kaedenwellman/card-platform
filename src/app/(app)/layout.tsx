@@ -19,8 +19,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               About
             </Link>
             <Show when="signed-in">
-              <Link href="/dashboard" className="text-muted hover:text-ink">
-                Dashboard
+              <Link href="/portal" className="text-muted hover:text-ink">
+                My project
               </Link>
               <UserButton />
             </Show>
@@ -46,8 +46,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             Privacy
           </Link>
           <Show when="signed-out">
-            <SignInButton>
-              <button className="hover:text-ink">Sign in</button>
+            <SignInButton forceRedirectUrl="/portal">
+              <button className="hover:text-ink">Client login</button>
             </SignInButton>
           </Show>
         </footer>
