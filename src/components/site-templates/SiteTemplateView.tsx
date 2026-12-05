@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { SAMPLE, artUrl, type ArtKey, type FontKey, type SiteTemplate } from "@/lib/site-templates";
+import { SafeImg } from "@/components/profile/SafeImg";
+import { SAMPLE, artUrl, photoUrl, type ArtKey, type FontKey, type SiteTemplate } from "@/lib/site-templates";
 import "./site-templates.css";
 
 // Renders one website template (src/lib/site-templates.ts) with the sample bakery content.
@@ -11,9 +12,12 @@ const font = (k: FontKey) => (k === "archivo" ? "var(--font-archivo)" : k === "f
 
 type P = { t: SiteTemplate };
 
+// A stock photo, falling back to the stand-in artwork if the photo can't load.
 function Art({ a, className, alt = "" }: { a: ArtKey; className?: string; alt?: string }) {
+  const cls = `st-img ${className ?? ""}`;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={artUrl(a)} alt={alt} className={`st-img ${className ?? ""}`} loading="lazy" />;
+  const fallback = <img src={artUrl(a)} alt={alt} className={cls} />;
+  return <SafeImg src={photoUrl(a)} alt={alt} className={cls} loading="lazy" fallback={fallback} />;
 }
 
 function Nav({ cta = "Order a cake" }: { cta?: string }) {
