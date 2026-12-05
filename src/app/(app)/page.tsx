@@ -33,12 +33,51 @@ const STEPS = [
   { title: "I stay on", body: "When something changes in your life or your business, your site changes with it." },
 ];
 
-// Sites Kaeden has built. href is null for private apps (shown without a link).
-const WORK: { href: string | null; label: string; note: string; src: string; w: number; h: number; pos?: string }[] = [
-  { href: "https://wirelionengineering.com", label: "wirelionengineering.com", note: "Engineering club", src: "/examples/wirelion-site.jpg", w: 2000, h: 1250 },
-  { href: null, label: "Diane & Bruce Halle Foundation", note: "Grant review app", src: "/examples/halle-site.webp", w: 2000, h: 1130, pos: "object-left-top" },
-  { href: "https://meetkaeden.site", label: "meetkaeden.site", note: "Personal site", src: "/examples/kaeden-site.jpg", w: 2000, h: 1250 },
-  { href: "https://brysonstates.website", label: "brysonstates.website", note: "Personal site", src: "/examples/bryson-site.webp", w: 2000, h: 1352 },
+// Sites Kaeden has built. href is null for private apps (shown without a link). "builtFor" and
+// "does" fill the dropdown under each screenshot.
+type Work = { href: string | null; label: string; note: string; src: string; w: number; h: number; pos?: string; builtFor: string; does: string };
+const WORK: Work[] = [
+  {
+    href: "https://wirelionengineering.com",
+    label: "wirelionengineering.com",
+    note: "Engineering club",
+    src: "/examples/wirelion-site.jpg",
+    w: 2000,
+    h: 1250,
+    builtFor: "The Wire Lion Engineering Club, a student-led electrical and computer engineering club at UCCS.",
+    does: "Shows off the club's projects and builds, shares news and learning resources, introduces the officers, and sends new members to sign up. The club can update projects, news, and the team list themselves, without touching any code.",
+  },
+  {
+    href: null,
+    label: "Diane & Bruce Halle Foundation",
+    note: "Grant review app",
+    src: "/examples/halle-site.webp",
+    w: 2000,
+    h: 1130,
+    pos: "object-left-top",
+    builtFor: "The grant reviewers at the Diane & Bruce Halle Foundation.",
+    does: "A private workspace that follows each grant from first letter to final report. It replaced the reviewers' patchwork of Zoom, notes, and chat tools, writes AI summaries at every stage, and signs reviewers in securely with their foundation Microsoft accounts.",
+  },
+  {
+    href: "https://meetkaeden.site",
+    label: "meetkaeden.site",
+    note: "Personal site",
+    src: "/examples/kaeden-site.jpg",
+    w: 2000,
+    h: 1250,
+    builtFor: "Me. It's the site my own business card's QR code opens.",
+    does: "Turns my resume into a swipeable slideshow with photos and video, made for phones first, with tap-to-call, tap-to-email, and my full resume one tap away.",
+  },
+  {
+    href: "https://brysonstates.website",
+    label: "brysonstates.website",
+    note: "Personal site",
+    src: "/examples/bryson-site.webp",
+    w: 2000,
+    h: 1352,
+    builtFor: "Bryson States, a student and NCAA Division II track athlete at UCCS.",
+    does: "A personal profile site that puts his studies, grades, athletics, leadership, and projects on one page, so coaches and employers can see the whole picture at once.",
+  },
 ];
 
 export default async function Home() {
@@ -136,12 +175,32 @@ export default async function Home() {
                 </p>
               </>
             );
-            return w.href ? (
-              <a key={w.label} href={w.href} target="_blank" rel="noopener" className="group block">
-                {body}
-              </a>
-            ) : (
-              <div key={w.label}>{body}</div>
+            const more = (
+              <details className="bi-more mt-2">
+                <summary className="cursor-pointer text-[15px] text-muted hover:text-ink">About this project</summary>
+                <dl className="mt-3 grid gap-3 text-[15px] leading-relaxed">
+                  <div>
+                    <dt className="font-semibold">Who it&apos;s for</dt>
+                    <dd className="text-muted">{w.builtFor}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">What it does</dt>
+                    <dd className="text-muted">{w.does}</dd>
+                  </div>
+                </dl>
+              </details>
+            );
+            return (
+              <div key={w.label}>
+                {w.href ? (
+                  <a href={w.href} target="_blank" rel="noopener" className="group block">
+                    {body}
+                  </a>
+                ) : (
+                  body
+                )}
+                {more}
+              </div>
             );
           })}
         </div>
