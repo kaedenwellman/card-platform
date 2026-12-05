@@ -33,9 +33,12 @@ const STEPS = [
   { title: "I stay on", body: "When something changes in your life or your business, your site changes with it." },
 ];
 
-const WORK = [
-  { href: "https://meetkaeden.site", label: "meetkaeden.site", src: "/examples/kaeden-site.jpg", w: 2000, h: 1250 },
-  { href: "https://brysonstates.website", label: "brysonstates.website", src: "/examples/bryson-site.webp", w: 2000, h: 1352 },
+// Sites Kaeden has built. href is null for private apps (shown without a link).
+const WORK: { href: string | null; label: string; note: string; src: string; w: number; h: number; pos?: string }[] = [
+  { href: "https://wirelionengineering.com", label: "wirelionengineering.com", note: "Engineering club", src: "/examples/wirelion-site.jpg", w: 2000, h: 1250 },
+  { href: null, label: "Diane & Bruce Halle Foundation", note: "Grant review app", src: "/examples/halle-site.webp", w: 2000, h: 1130, pos: "object-left-top" },
+  { href: "https://meetkaeden.site", label: "meetkaeden.site", note: "Personal site", src: "/examples/kaeden-site.jpg", w: 2000, h: 1250 },
+  { href: "https://brysonstates.website", label: "brysonstates.website", note: "Personal site", src: "/examples/bryson-site.webp", w: 2000, h: 1352 },
 ];
 
 export default async function Home() {
@@ -118,14 +121,29 @@ export default async function Home() {
           </div>
         </div>
         <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-8">
-          {WORK.map((w) => (
-            <a key={w.href} href={w.href} target="_blank" rel="noopener" className="group block">
-              <div className="bi-shot overflow-hidden rounded-2xl">
-                <Image src={w.src} alt={w.label} width={w.w} height={w.h} className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
-              </div>
-              <p className="mt-3 text-[15px] group-hover:text-gold">{w.label} ↗</p>
-            </a>
-          ))}
+          {WORK.map((w) => {
+            const body = (
+              <>
+                <div className="bi-shot overflow-hidden rounded-2xl">
+                  <Image src={w.src} alt={w.label} width={w.w} height={w.h} className={`aspect-[16/10] w-full object-cover ${w.pos ?? "object-top"} transition-transform duration-500 group-hover:scale-[1.02]`} />
+                </div>
+                <p className="mt-3 flex justify-between gap-4 text-[15px]">
+                  <span className="group-hover:text-gold">
+                    {w.label}
+                    {w.href && " ↗"}
+                  </span>
+                  <span className="text-muted">{w.note}</span>
+                </p>
+              </>
+            );
+            return w.href ? (
+              <a key={w.label} href={w.href} target="_blank" rel="noopener" className="group block">
+                {body}
+              </a>
+            ) : (
+              <div key={w.label}>{body}</div>
+            );
+          })}
         </div>
         <div className="bi-cardrow mt-12 grid items-center gap-6 rounded-[28px] px-6 py-8 sm:px-10 md:grid-cols-[1fr_1.1fr]">
           <div>
