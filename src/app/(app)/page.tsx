@@ -1,134 +1,193 @@
 import Image from "next/image";
-import Link from "next/link";
 import { BusinessCard } from "@/components/card/BusinessCard";
-import { ScaledFrame } from "@/components/design/ScaledFrame";
+import { Card3D } from "@/components/landing/Card3D";
+import { ContactForm } from "@/components/landing/ContactForm";
 import { cardLine, qrSvg, qrUrl, siteOrigin } from "@/lib/card";
-import { CARD_TEMPLATES, TEMPLATES, getPalette, type CardTemplateId, type PaletteId } from "@/lib/design";
-import { HeroEditorial, type HeroCard } from "@/components/landing/Heroes";
+import { getPalette } from "@/lib/design";
 import "@/components/landing/looks.css";
+import "@/components/landing/brandit.css";
 import { EXAMPLES, headshotOf } from "@/seed/examples";
 
-const label = "lp-label inline-block self-start border border-line px-2.5 py-1 text-[12px] uppercase tracking-[0.04em] text-ink";
+// BRANDIT home page: done-for-you websites and business cards, built and looked after by Kaeden.
+// The message: a real person who answers every request, not a cheap build-and-vanish agency.
+
+const PROMISES = [
+  {
+    title: "I answer you.",
+    body: "Every email, text, and change request gets a reply from me. Not a ticket number, not a chatbot.",
+  },
+  {
+    title: "Changes don't stop at launch.",
+    body: "New photos, new hours, a new page next spring. Send it to me and I'll make it.",
+  },
+  {
+    title: "We build it together.",
+    body: "You see drafts as I go, and nothing goes live until you're proud of it.",
+  },
+];
+
+const STEPS = [
+  { title: "We talk", body: "A call or a coffee. You tell me about you, your family or your business, and what you need." },
+  { title: "I build a first draft", body: "You give feedback, I revise. As many rounds as it takes to feel like you." },
+  { title: "You launch", body: "Your site goes live and your business cards are ready to print." },
+  { title: "I stay on", body: "When something changes in your life or your business, your site changes with it." },
+];
+
+const WORK = [
+  { href: "https://meetkaeden.site", label: "meetkaeden.site", src: "/examples/kaeden-site.jpg", w: 2000, h: 1250 },
+  { href: "https://brysonstates.website", label: "brysonstates.website", src: "/examples/bryson-site.webp", w: 2000, h: 1352 },
+];
 
 export default async function Home() {
-  // One sample person per card design, so the row shows different names and majors.
-  const people = [EXAMPLES.john, EXAMPLES.maya, EXAMPLES.marcus, EXAMPLES.sofia, EXAMPLES.maya];
-  const faces = await Promise.all(
-    people.map(async (p) => ({
-      name: p.name,
-      line: cardLine(p.headline),
-      phone: p.phone,
-      email: p.email,
-      photoUrl: headshotOf(p),
-      qrSvg: await qrSvg(qrUrl(p.qrCode)),
-      domain: new URL(siteOrigin()).host,
-    })),
-  );
-  const cardPalettes = ["gold", "crimson", "ocean", "charcoal", "gold"] as const;
-
-  // The spinning card in the hero (John Doe's card).
-  const heroCard = (design: CardTemplateId, palette: PaletteId): HeroCard => ({
-    front: <BusinessCard design={design} palette={getPalette(palette)} side="front" card={faces[0]} />,
-    back: <BusinessCard design={design} palette={getPalette(palette)} side="back" card={faces[0]} />,
-    label: `Example business card for ${faces[0].name}, front and back`,
-  });
+  const john = EXAMPLES.john;
+  const face = {
+    name: john.name,
+    line: cardLine(john.headline),
+    phone: john.phone,
+    email: john.email,
+    photoUrl: headshotOf(john),
+    qrSvg: await qrSvg(qrUrl(john.qrCode)),
+    domain: new URL(siteOrigin()).host,
+  };
+  const palette = getPalette("gold");
 
   return (
-    <div className="flex flex-col pb-16">
-      <HeroEditorial card={heroCard("bold", "ocean")} />
-
-      <section className="lp-section border-b border-line py-12">
-        <p className={label}>Real sites</p>
-        <div className="mt-6 grid gap-10 md:grid-cols-2 md:gap-8">
-          <a href="https://meetkaeden.site" target="_blank" rel="noopener" className="group block">
-            <div className="lp-frame overflow-hidden border border-line group-hover:border-muted">
-              <Image
-                src="/examples/kaeden-site.jpg"
-                alt="meetkaeden.site"
-                width={2000}
-                height={1250}
-                className="aspect-[16/10] w-full object-cover object-top"
-              />
-            </div>
-            <p className="lp-caption mt-3 flex justify-between text-sm">
-              <span className="group-hover:text-gold">meetkaeden.site ↗</span>
-              <span className="text-muted">Carousel</span>
-            </p>
-          </a>
-          <a href="https://brysonstates.website" target="_blank" rel="noopener" className="group block">
-            <div className="lp-frame overflow-hidden border border-line group-hover:border-muted">
-              <Image
-                src="/examples/bryson-site.webp"
-                alt="brysonstates.website"
-                width={2000}
-                height={1352}
-                className="aspect-[16/10] w-full object-cover object-top"
-              />
-            </div>
-            <p className="lp-caption mt-3 flex justify-between text-sm">
-              <span className="group-hover:text-gold">brysonstates.website ↗</span>
-              <span className="text-muted">Profile</span>
-            </p>
-          </a>
-        </div>
-      </section>
-
-      <section className="lp-section border-b border-line py-12">
-        <p className={label}>Layouts</p>
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
-          {TEMPLATES.map((t, i) => (
-            <div key={t.id}>
-              <div className="lp-frame overflow-hidden border border-line">
-                <ScaledFrame
-                  src={`/examples/${t.id}?palette=${["gold", "charcoal", "ocean", "paper"][i]}`}
-                  width={390}
-                  height={700}
-                  title={`${t.name} layout`}
-                />
-              </div>
-              <p className="lp-caption mt-3 text-sm">{t.name}</p>
-              <p className="lp-desc text-sm text-muted">{t.description}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-8 text-sm text-muted">Each layout comes in six color palettes.</p>
-      </section>
-
-      <section className="lp-section border-b border-line py-12">
-        <p className={label}>Cards</p>
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {CARD_TEMPLATES.map((t, i) => (
-            <div key={t.id} className="lp-card">
-              <BusinessCard design={t.id} palette={getPalette(cardPalettes[i])} side="front" card={faces[i]} />
-              <p className="lp-caption mt-3 text-sm">{t.name}</p>
-            </div>
-          ))}
-          <div className="lp-card">
-            <BusinessCard design="classic" palette={getPalette("gold")} side="back" card={faces[0]} />
-            <p className="lp-caption mt-3 text-sm">Back</p>
+    <div className="bi flex flex-col">
+      {/* Hero */}
+      <section className="bi-hero grid items-center gap-10 py-6 md:grid-cols-[1.15fr_1fr] md:gap-14 md:py-12">
+        <div>
+          <p className="bi-eyebrow">Websites &amp; business cards</p>
+          <h1 className="bi-h1 mt-4">A real person behind your website.</h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+            I&apos;m Kaeden. I build websites and business cards for families, small businesses, and the people who run
+            them. When you need a change next month or next year, you&apos;ll be talking to me.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a href="#contact" className="bi-btn">
+              Tell me about your project
+            </a>
+            <a href="#work" className="bi-link">
+              See my work ↓
+            </a>
           </div>
         </div>
-        <p className="mt-8 max-w-xl text-sm text-muted">
-          The QR code always goes to the same link, so cards you&apos;ve already handed out keep working after you edit
-          your site. Print them at FedEx Office, a UPS Store, or at home.
-        </p>
+        <figure className="bi-portrait">
+          <Image
+            src="/seed/kaeden/about.jpg"
+            alt="Kaeden Wellman, founder of BRANDIT"
+            width={532}
+            height={620}
+            priority
+            className="h-full w-full rounded-[28px] object-cover"
+          />
+        </figure>
       </section>
 
-      <section className="lp-section lp-steps grid gap-8 py-12 md:grid-cols-[1fr_auto] md:items-end">
-        <ol className="grid gap-4 text-sm sm:grid-cols-3 sm:gap-8">
-          <li>
-            <span className="text-muted">1 </span>Pick a layout, colors, and a card.
-          </li>
-          <li>
-            <span className="text-muted">2 </span>Upload your resume. We draft the site from it, using only what it says.
-          </li>
-          <li>
-            <span className="text-muted">3 </span>Check it, publish it, print your cards.
-          </li>
+      {/* The promise */}
+      <section className="bi-band mt-10 rounded-[28px] px-6 py-12 sm:px-10 sm:py-16">
+        <h2 className="bi-h2 max-w-3xl">I&apos;m not the $1,000-in-an-hour kind of agency.</h2>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+          You&apos;ve probably seen it: a cheap site built fast, and then nobody answers when something breaks. That&apos;s
+          not how I work. I&apos;d rather build fewer sites and stand behind every one of them.
+        </p>
+        <div className="mt-10 grid gap-8 md:grid-cols-3">
+          {PROMISES.map((p) => (
+            <div key={p.title}>
+              <p className="font-serif text-xl">{p.title}</p>
+              <p className="mt-2 leading-relaxed text-muted">{p.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* What I make */}
+      <section id="work" className="scroll-mt-6 py-16">
+        <p className="bi-eyebrow">What I make</p>
+        <div className="mt-6 grid gap-10 md:grid-cols-2 md:gap-8">
+          <div>
+            <h2 className="bi-h3">Websites</h2>
+            <p className="mt-2 max-w-md leading-relaxed text-muted">
+              A site that looks like you and works on every phone, since that&apos;s where most people will find you.
+            </p>
+          </div>
+          <div>
+            <h2 className="bi-h3">Business cards</h2>
+            <p className="mt-2 max-w-md leading-relaxed text-muted">
+              Print-ready cards with a QR code that always opens your site, even after we update it.
+            </p>
+          </div>
+        </div>
+        <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-8">
+          {WORK.map((w) => (
+            <a key={w.href} href={w.href} target="_blank" rel="noopener" className="group block">
+              <div className="bi-shot overflow-hidden rounded-2xl">
+                <Image src={w.src} alt={w.label} width={w.w} height={w.h} className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
+              </div>
+              <p className="mt-3 text-[15px] group-hover:text-gold">{w.label} ↗</p>
+            </a>
+          ))}
+        </div>
+        <div className="bi-cardrow mt-12 grid items-center gap-6 rounded-[28px] px-6 py-8 sm:px-10 md:grid-cols-[1fr_1.1fr]">
+          <div>
+            <p className="font-serif text-2xl">Spin the card.</p>
+            <p className="mt-2 max-w-sm leading-relaxed text-muted">
+              Drag it around to see both sides. Every card I design comes with print files for FedEx, a UPS Store, or
+              your own printer.
+            </p>
+          </div>
+          <Card3D
+            front={<BusinessCard design="bold" palette={palette} side="front" card={face} />}
+            back={<BusinessCard design="bold" palette={palette} side="back" card={face} />}
+            label={`Example business card for ${face.name}, front and back`}
+          />
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="border-t border-line py-16">
+        <p className="bi-eyebrow">How it works</p>
+        <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <span className="bi-num">{i + 1}</span>
+              <p className="mt-3 font-serif text-xl">{s.title}</p>
+              <p className="mt-2 leading-relaxed text-muted">{s.body}</p>
+            </li>
+          ))}
         </ol>
-        <Link href="/create" className="lp-link text-gold underline underline-offset-4 hover:text-ink">
-          Start →
-        </Link>
+      </section>
+
+      {/* My story */}
+      <section id="about" className="bi-band scroll-mt-6 grid gap-10 rounded-[28px] px-6 py-12 sm:px-10 sm:py-16 md:grid-cols-[1fr_1.3fr] md:items-center">
+        <div className="bi-video mx-auto flex aspect-[4/5] w-full max-w-[340px] items-center justify-center rounded-2xl text-center text-sm text-muted">
+          A short video from me is coming soon.
+        </div>
+        <div>
+          <p className="bi-eyebrow">Why I started BRANDIT</p>
+          <h2 className="bi-h2 mt-4">Hi, I&apos;m Kaeden.</h2>
+          <div className="mt-5 flex max-w-xl flex-col gap-4 text-lg leading-relaxed text-muted">
+            <p>
+              I&apos;m a student at UCCS studying Electrical Engineering, and I&apos;ve been building websites for myself
+              and the people around me.
+            </p>
+            <p>
+              What I&apos;ve learned is that people don&apos;t just remember how a site looked. They remember whether
+              someone was there when they needed help. BRANDIT is built on that.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="scroll-mt-6 grid gap-10 py-16 md:grid-cols-[1fr_1.4fr]">
+        <div>
+          <p className="bi-eyebrow">Let&apos;s talk</p>
+          <h2 className="bi-h2 mt-4">Tell me about your project.</h2>
+          <p className="mt-5 max-w-sm leading-relaxed text-muted">
+            No pressure and no sales pitch. Tell me what you&apos;re thinking, and I&apos;ll reach out to talk it through.
+          </p>
+        </div>
+        <ContactForm />
       </section>
     </div>
   );

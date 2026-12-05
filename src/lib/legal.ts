@@ -3,7 +3,7 @@
 export const LEGAL = {
   DRAFT: true,
   effectiveDate: "October 14, 2026",
-  serviceName: "BRAND", // the product name customers see
+  serviceName: "BRANDIT", // the product name customers see
   businessName: null as string | null, // the legal entity that runs it, e.g. "Example LLC"
   contactEmail: null as string | null, // where people send questions, deletion requests and reports
   governingState: "Colorado",

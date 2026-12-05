@@ -163,3 +163,26 @@ export function siteRemovedEmail({ name, contact, termsUrl }: { name: string; co
     ].join("\n"),
   };
 }
+
+// To the owner (ADMIN_EMAILS) when someone sends the contact form. Reply goes straight to them.
+export function inquiryEmail({ name, email, phone, need, message }: { name: string; email: string; phone: string | null; need: string; message: string }): Message {
+  const rows: [string, string][] = [
+    ["Name", name],
+    ["Email", email],
+    ["Phone", phone || "(not given)"],
+    ["Looking for", need],
+  ];
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:24px 16px;background:#f7f1e8;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;color:#2b2420">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px">
+<h1 style="margin:0 0 18px;font-size:20px">New project inquiry from ${esc(name)}</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.5;margin-bottom:16px">
+${rows.map(([k, v]) => `<tr><td style="padding:2px 14px 2px 0;color:#7a6e64">${k}</td><td>${esc(v)}</td></tr>`).join("\n")}
+</table>
+<p style="margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap">${esc(message || "(no message)")}</p>
+<p style="margin:20px 0 0;font-size:13px;color:#7a6e64">Reply to this email to answer ${esc(name.split(/\s+/)[0] || name)} directly.</p>
+</div></body></html>`;
+  const text = [`New project inquiry from ${name}`, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", message || "(no message)"].join("\n");
+  return { subject: `New inquiry: ${name} (${need})`, html, text };
+}

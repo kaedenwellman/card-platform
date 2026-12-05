@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fraunces } from "next/font/google";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -14,14 +15,17 @@ const archivo = localFont({
   declarations: [{ prop: "font-stretch", value: "62% 125%" }],
 });
 
+// Fraunces (variable serif) for headings on the BRANDIT pages.
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
+
 export const metadata: Metadata = {
-  title: { default: "BRAND", template: "%s" },
-  description: "Turn your resume into a personal site and a print-ready business card.",
+  title: { default: "BRANDIT · Websites & business cards by Kaeden Wellman", template: "%s" },
+  description: "Websites and business cards built by a real person who answers every request, before and after launch.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} h-full antialiased`}>
+    <html lang="en" className={`${archivo.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <Analytics />

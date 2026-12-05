@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
-/* App-wide theme: the Editorial look (after Raw Goods). Off-white paper, near-black ink and rules,
-   one electric-blue accent. "gold" is the historical name of the accent token. Customers' public
-   sites don't use these; they have their own palettes (src/lib/design.ts, profile.css). */
+/* App-wide theme: BRANDIT, warm and personal. Cream paper, warm brown ink, soft tan rules, one
+   terracotta accent. "gold" is the historical name of the accent token. Customers' public sites
+   don't use these; they have their own palettes (src/lib/design.ts, profile.css). */
 @theme {
-  --color-bg: #f4f3ee;
-  --color-ink: #0e0e0e;
-  --color-muted: #5e5d58;
-  --color-line: #0e0e0e;
-  --color-gold: #1f4bff;
+  --color-bg: #faf6ef;
+  --color-paper: #f1e8dc;
+  --color-ink: #2b2420;
+  --color-muted: #6f655c;
+  --color-line: #d9ccbb;
+  --color-gold: #b4532a;
   --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
 html {

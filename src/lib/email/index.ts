@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { emailLog, profiles, users } from "@/db/schema";
 import { siteOrigin } from "@/lib/card";
 import { LEGAL } from "@/lib/legal";
-import { paymentFailedEmail, reportReceivedEmail, siteLiveEmail, sitePausedEmail, siteRemovedEmail, type Message } from "./templates";
+import { inquiryEmail, paymentFailedEmail, reportReceivedEmail, siteLiveEmail, sitePausedEmail, siteRemovedEmail, type Message } from "./templates";
 
 // RESEND_API_KEY and EMAIL_FROM (e.g. "Cards <hello@yourdomain.com>", on a domain verified in Resend).
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -141,4 +141,20 @@ export async function notifySiteRemoved(profileId: string, removedAt: Date) {
     profileId,
     message: siteRemovedEmail({ name: r.name, contact: LEGAL.contactEmail, termsUrl: `${siteOrigin()}/terms` }),
   });
+}
+
+// Contact-form message to ADMIN_EMAILS, with reply-to set to the person who wrote in. Returns
+// whether it was sent; the inquiry is already saved either way.
+export async function notifyInquiry(i: { id: string; name: string; email: string; phone: string | null; need: string; message: string }) {
+  const to = adminEmails();
+  if (!emailConfigured() || !to.length) {
+    console.log(`Inquiry ${i.id} saved; email not configured or no ADMIN_EMAILS`);
+    return false;
+  }
+  const m = inquiryEmail(i);
+  const { error } = await resend()
+    .emails.send({ from: process.env.EMAIL_FROM!, to, replyTo: i.email, subject: m.subject, html: m.html, text: m.text }, { idempotencyKey: `inquiry:${i.id}` })
+    .catch((err: unknown) => ({ error: { message: String(err) } }));
+  if (error) console.error(`Inquiry ${i.id} email failed: ${error.message}`);
+  return !error;
 }

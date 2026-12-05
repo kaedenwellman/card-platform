@@ -204,3 +204,20 @@ export const reports = pgTable(
   },
   (t) => [index("reports_status_idx").on(t.status, t.createdAt), index("reports_profile_idx").on(t.profileId, t.createdAt)],
 );
+
+// Messages from the contact form on the home page ("Tell me about your project"). Kept here so
+// nothing is lost if the email to ADMIN_EMAILS fails.
+export const inquiries = pgTable(
+  "inquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    need: text("need").notNull(),
+    message: text("message").notNull().default(""),
+    emailed: boolean("emailed").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("inquiries_created_idx").on(t.createdAt), index("inquiries_email_idx").on(t.email, t.createdAt)],
+);
