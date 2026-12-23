@@ -48,7 +48,7 @@ export function NewProjectForm() {
 }
 
 // Admin: move the project along and tell the client what's happening.
-export function StatusForm({ projectId, stage, note, siteUrl }: { projectId: string; stage: StageId; note: string; siteUrl: string | null }) {
+export function StatusForm({ projectId, stage, note, siteUrl, vercelProject }: { projectId: string; stage: StageId; note: string; siteUrl: string | null; vercelProject: string | null }) {
   const [state, action, pending] = useActionState<PortalState, FormData>(updateStatus, null);
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -69,6 +69,10 @@ export function StatusForm({ projectId, stage, note, siteUrl }: { projectId: str
           <input name="siteUrl" type="url" defaultValue={siteUrl ?? ""} placeholder="https://" className={field} />
         </label>
       </div>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Vercel project for their site (bought domains get attached to it)
+        <input name="vercelProject" defaultValue={vercelProject ?? ""} placeholder="e.g. rivera-plumbing-site" maxLength={100} className={field} />
+      </label>
       <label className="flex flex-col gap-1 text-sm text-muted">
         What&apos;s happening right now (the client sees this)
         <textarea name="statusNote" rows={3} defaultValue={note} maxLength={2000} className={field} />
@@ -107,7 +111,7 @@ export function MessageForm({ projectId, isAdmin }: { projectId: string; isAdmin
               onClick={() => setKind(k)}
               className={`rounded-full border px-4 py-1.5 text-sm ${kind === k ? "border-gold bg-gold text-white" : "border-[#c9b8a3] bg-white"}`}
             >
-              {k === "comment" ? "Comment or idea" : "Concern or problem"}
+              {k === "comment" ? "Suggestion or change" : "Concern or problem"}
             </button>
           ))}
         </div>

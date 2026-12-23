@@ -4,8 +4,10 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { clientProjects, projectFiles, projectMessages } from "@/db/schema";
-import { cardTemplateIds, paletteIds } from "./design";
+import { clientProjects, domainRequests, projectFiles, projectMessages } from "@/db/schema";
+import { conceptIds } from "./card-concepts";
+import { QUANTITIES, materialIds } from "./card-materials";
+import { attachDomain, buyDomain, candidates, isDomain, purchaseSetup, searchDomains, split, type DomainResult } from "./domains";
 import { adminEmails, notifyPortal } from "./email";
 import { accessibleProject, portalViewer } from "./portal";
 import { MAX_PORTAL_FILE_BYTES, PORTAL_FILE_TYPES, STAGES, stageIds } from "./portal-shared";
@@ -55,6 +57,12 @@ const StatusUpdate = z.object({
   stage: z.enum(stageIds),
   statusNote: z.string().trim().max(2000).default(""),
   siteUrl: z.union([z.url("Use a full link, starting with https://").max(400), z.literal("")]).default(""),
+  vercelProject: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[\w.-]*$/, "Vercel project names only use letters, numbers, dots, dashes and underscores.")
+    .default(""),
 });
 
 export async function updateStatus(_prev: PortalState, form: FormData): Promise<PortalState> {
@@ -66,7 +74,7 @@ export async function updateStatus(_prev: PortalState, form: FormData): Promise<
   const changedStage = a.project.stage !== s.stage;
   await db()
     .update(clientProjects)
-    .set({ stage: s.stage, statusNote: s.statusNote, siteUrl: s.siteUrl || null, updatedAt: new Date() })
+    .set({ stage: s.stage, statusNote: s.statusNote, siteUrl: s.siteUrl || null, vercelProject: s.vercelProject || null, updatedAt: new Date() })
     .where(eq(clientProjects.id, s.projectId));
   const stage = STAGES.find((x) => x.id === s.stage)!;
   await notifyPortal(a.project.clientEmail, {
@@ -170,12 +178,13 @@ export async function saveTemplatePicks(projectId: string, picks: string[]): Pro
 }
 
 const CardChoice = z.object({
-  design: z.enum(cardTemplateIds),
-  palette: z.enum(paletteIds),
+  design: z.enum(conceptIds),
   name: z.string().trim().max(60),
   line: z.string().trim().max(80),
   phone: z.string().trim().max(40),
   email: z.string().trim().max(120),
+  material: z.enum(materialIds),
+  quantity: z.number().refine((q) => (QUANTITIES as readonly number[]).includes(q), "Pick a quantity."),
 });
 
 export async function saveCardDesign(projectId: string, choice: z.input<typeof CardChoice>): Promise<PortalState> {
@@ -186,8 +195,156 @@ export async function saveCardDesign(projectId: string, choice: z.input<typeof C
   await db().update(clientProjects).set({ cardDesign: parsed.data, updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
   if (!a.isAdmin) {
     const who = a.project.businessName || a.project.clientName || a.project.clientEmail;
-    await notifyPortal(adminEmails(), { heading: `${who} picked a business card design`, lines: [`${parsed.data.design} design, ${parsed.data.palette} colors`], path: projectPath(projectId), linkLabel: "See it" }, a.email);
+    const d = parsed.data;
+    await notifyPortal(
+      adminEmails(),
+      { heading: `${who} saved a business card`, lines: [`Design: ${d.design}`, `Material: ${d.material}, ${d.quantity} cards`], path: projectPath(projectId), linkLabel: "See it" },
+      a.email,
+    );
   }
   revalidatePath(projectPath(projectId));
+  return { ok: true };
+}
+
+// ---------- Domains: search, request (client), approve or decline (admin) ----------
+
+export type DomainOption = DomainResult & { covered: number; clientPays: number };
+
+export async function searchDomainOptions(projectId: string, query: string): Promise<{ ok: true; results: DomainOption[] } | { ok: false; error: string }> {
+  const a = await accessibleProject(projectId);
+  if (!a) return { ok: false, error: "You can't search for this project." };
+  const names = candidates(query.slice(0, 120), a.project.businessName, a.project.clientName);
+  if (!names.length) return { ok: false, error: "Type a name, like yourbusiness or yourbusiness.com." };
+  try {
+    const found = await searchDomains(names);
+    const results: DomainOption[] = found
+      .filter((r) => r.available && r.price !== null && !r.premium)
+      .map((r) => ({ ...r, ...split(r.price!) }))
+      .sort((x, y) => x.clientPays - y.clientPays || x.price! - y.price! || x.domain.length - y.domain.length);
+    // A full name they typed (yourname.com) always comes first: available, or marked taken.
+    const exact = query.includes(".") ? found.find((r) => r.domain === names[0]) : undefined;
+    if (exact) {
+      const at = results.findIndex((r) => r.domain === exact.domain);
+      if (at > 0) results.unshift(...results.splice(at, 1));
+      else if (at < 0) results.unshift({ ...exact, covered: 0, clientPays: 0 });
+    }
+    return { ok: true, results };
+  } catch (e) {
+    console.error("Domain search failed", e);
+    return { ok: false, error: "Domain search isn't responding right now. Try again in a minute." };
+  }
+}
+
+export async function requestDomain(projectId: string, domain: string): Promise<PortalState> {
+  const a = await accessibleProject(projectId);
+  if (!a) return fail("You can't change this project.");
+  const name = domain.trim().toLowerCase();
+  if (!isDomain(name)) return fail("That doesn't look like a domain.");
+  const [r] = await searchDomains([name]).catch(() => [] as DomainResult[]);
+  if (!r?.available || r.price === null || r.premium) return fail(`${name} isn't available anymore. Pick another one.`);
+  const { covered, clientPays } = split(r.price);
+  const open = await db()
+    .select()
+    .from(domainRequests)
+    .where(and(eq(domainRequests.projectId, projectId), eq(domainRequests.status, "requested")));
+  if (open.some((x) => x.domain === name)) return fail("You've already asked for that one.");
+  if (open.length >= 3) return fail("You have 3 requests waiting. Kaeden will get to them soon.");
+  await db().insert(domainRequests).values({ projectId, domain: name, price: r.price, renewalPrice: r.renewalPrice, covered, clientPays });
+  await db().update(clientProjects).set({ updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
+  if (!a.isAdmin) {
+    const who = a.project.businessName || a.project.clientName || a.project.clientEmail;
+    await notifyPortal(
+      adminEmails(),
+      {
+        heading: `${who} wants ${name}`,
+        lines: [
+          `First year $${r.price.toFixed(2)}: BRANDIT covers $${covered.toFixed(2)}, client pays $${clientPays.toFixed(2)}.`,
+          r.renewalPrice ? `Renews at $${r.renewalPrice.toFixed(2)}/year (client pays renewals).` : "",
+        ].filter(Boolean),
+        path: projectPath(projectId),
+        linkLabel: "Approve or decline",
+      },
+      a.email,
+    );
+  }
+  revalidatePath(projectPath(projectId));
+  return { ok: true };
+}
+
+async function adminRequest(requestId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) return null;
+  const [r] = await db().select().from(domainRequests).where(eq(domainRequests.id, requestId)).limit(1);
+  if (!r) return null;
+  const a = await accessibleProject(r.projectId);
+  return a?.isAdmin ? { r, a } : null;
+}
+
+export async function approveDomain(requestId: string): Promise<PortalState> {
+  const x = await adminRequest(requestId);
+  if (!x) return fail("Only admins can approve domains.");
+  const { r, a } = x;
+  if (r.status !== "requested" && r.status !== "failed") return fail("That request was already handled.");
+  const setup = purchaseSetup();
+  if (!setup.ok) return fail(`Buying domains needs ${setup.missing} set in Vercel first (see the setup notes).`);
+  const [now] = await searchDomains([r.domain]).catch(() => [] as DomainResult[]);
+  if (!now?.available || now.price === null) {
+    await db().update(domainRequests).set({ status: "failed", note: "No longer available.", decidedAt: new Date() }).where(eq(domainRequests.id, r.id));
+    revalidatePath(projectPath(r.projectId));
+    return fail(`${r.domain} was taken since the request.`);
+  }
+  try {
+    await buyDomain(r.domain, now.price);
+  } catch (e) {
+    const note = `Purchase failed: ${(e as Error).message}`.slice(0, 500);
+    await db().update(domainRequests).set({ status: "failed", note, decidedAt: new Date() }).where(eq(domainRequests.id, r.id));
+    revalidatePath(projectPath(r.projectId));
+    return fail(note);
+  }
+  let attached = false;
+  let attachNote = "";
+  if (a.project.vercelProject) {
+    try {
+      await attachDomain(a.project.vercelProject, r.domain);
+      attached = true;
+    } catch (e) {
+      attachNote = `Bought, but attaching to ${a.project.vercelProject} failed: ${(e as Error).message}`.slice(0, 400);
+    }
+  } else attachNote = "Bought. Set the client's Vercel project, then add the domain to it in Vercel.";
+  const { covered, clientPays } = split(now.price);
+  await db()
+    .update(domainRequests)
+    .set({ status: "purchased", price: now.price, covered, clientPays, note: attachNote, decidedAt: new Date() })
+    .where(eq(domainRequests.id, r.id));
+  await db()
+    .update(clientProjects)
+    .set({ domain: r.domain, ...(attached ? { siteUrl: `https://${r.domain}` } : {}), updatedAt: new Date() })
+    .where(eq(clientProjects.id, r.projectId));
+  await notifyPortal(a.project.clientEmail, {
+    heading: `${r.domain} is yours`,
+    lines: [
+      attached ? `Your site will be live at ${r.domain} within a few minutes to an hour.` : `I bought ${r.domain} for you and I'm connecting it to your site now.`,
+      clientPays > 0 ? `BRANDIT covered $${covered.toFixed(2)} of the first year. Your share is $${clientPays.toFixed(2)}; I'll send you an invoice.` : "The first year is fully covered.",
+    ],
+    path: projectPath(r.projectId),
+    linkLabel: "See my project",
+  });
+  revalidatePath(projectPath(r.projectId));
+  return attached ? { ok: true } : { ok: true, error: attachNote };
+}
+
+export async function declineDomain(requestId: string, note: string): Promise<PortalState> {
+  const x = await adminRequest(requestId);
+  if (!x) return fail("Only admins can decline domains.");
+  const { r, a } = x;
+  if (r.status !== "requested" && r.status !== "failed") return fail("That request was already handled.");
+  const why = note.trim().slice(0, 500);
+  await db().update(domainRequests).set({ status: "declined", note: why, decidedAt: new Date() }).where(eq(domainRequests.id, r.id));
+  await notifyPortal(a.project.clientEmail, {
+    heading: `About the domain ${r.domain}`,
+    lines: [why || "Let's pick a different domain. Have a look at the other options in your portal, or tell me what you have in mind."],
+    path: projectPath(r.projectId),
+    linkLabel: "Pick another",
+  });
+  revalidatePath(projectPath(r.projectId));
   return { ok: true };
 }

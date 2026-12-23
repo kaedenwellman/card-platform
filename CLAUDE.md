@@ -75,7 +75,7 @@ Editing after launch updates the live site immediately. Card PDFs regenerate onl
 3. **Cards never break, even if a subscription lapses.** If a profile is unpaid or lapsed, `/{slug}` shows a minimal contact page (name, headline, email) instead of a 404, and the owner sees a reactivate prompt when signed in. Only a takedown (§10) fully removes a page.
 4. **The resume is the source of truth.** The AI parser keeps the resume's order and wording. It may shorten text to fit a slide but must never add accomplishments, numbers, or skills that aren't in the resume.
 5. **Phone-first.** Almost every visitor arrives by scanning a QR code with a phone. Design and test public pages at 390px wide first.
-6. **Customers print their own cards.** We deliver PDFs and a printing guide; we never place print orders.
+6. **BRANDIT prints and ships cards (changed by Kaeden, Dec 2026).** Clients pick a design, material and quantity in the portal; Kaeden orders the print and it's shipped to them. No print partner yet (research: Gelato's API for automation, 4OVER4's reseller program for blind-shipped manual orders, MOO for premium). Material prices in `src/lib/card-materials.ts` are examples until then. The self-serve card PDFs still exist.
 
 ## 6. Data model (starting point)
 
@@ -205,6 +205,10 @@ STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, ST
 RESEND_API_KEY, EMAIL_FROM
 NEXT_PUBLIC_SITE_URL          # e.g. https://BRAND.com
 ADMIN_EMAILS                  # comma-separated, for takedowns and reports
+VERCEL_TOKEN                  # Vercel access token for the team; buys and attaches client domains (secret)
+VERCEL_TEAM_ID                # team_uKH9gwdcBVN1rpcixOW87VU1
+DOMAIN_REGISTRANT             # JSON registrant contact for bought domains: {"firstName","lastName","email","phone":"+1...","address1","city","state","zip","country":"US","companyName"?}
+DOMAIN_AUTO_RENEW             # optional; "false" turns off auto-renew on bought domains (default on)
 ```
 
 ## 14. Status
@@ -300,11 +304,16 @@ ADMIN_EMAILS                  # comma-separated, for takedowns and reports
 
 @AGENTS.md
 
-## Client portal (done-for-you, added 2026-12)
+## Client portal (done-for-you, added 2026-12, redesigned 2026-12-23)
 
 BRANDIT builds sites for clients; the portal is the shared space between Kaeden and each client.
 
 - `/portal`: admins (ADMIN_EMAILS) see every project and add new ones by client email (the client is emailed an invite). Clients see their project once they sign in with that email; sign-in and sign-up land here.
-- `/portal/[id]`: status (6 stages + a note + site link, set by admins and emailed to the client), photo/video dropbox (private Blob under `portal/{projectId}/`, served only to people on the project by `/api/portal/file/[id]`, 500 MB per file), comments & concerns thread (emails the other side), business card playground (saves a favorite), and website-style picks.
-- `/portal/templates`: the 47 website starting points (`src/lib/site-templates.ts`, rendered by `src/components/site-templates/`), filterable by family; clients heart up to 12. Full previews at `/templates/[id]` (public, noindex). Previews use a fictional bakery and stand-in artwork in `public/templates/art/` (no stock-photo access from the build environment); swap in real photos there later.
-- Tables: `client_projects`, `project_files`, `project_messages` (migration 0007).
+- `/portal/[id]`, top row in thirds (stacks on phones):
+  - **Left, site preview** (`SitePreview`): the project's `siteUrl` in a phone/desktop frame; tapping opens it on its current domain. Before a draft exists it shows their first website-style pick. Sites must allow framing (Vercel-hosted sites do).
+  - **Middle, domain** (`DomainPanel`, `src/lib/domains.ts`): live availability and prices from Vercel's public registrar search (no token), ideas from the business name, or a typed search. BRANDIT covers up to `DOMAIN_ALLOWANCE` ($40) of the first year; the client pays any overage and all renewals (overage invoicing is manual for now). "I want this" creates a `domain_requests` row and emails admins. Admin "Approve & buy" re-checks the price, buys one year through the Vercel registrar API (charged to the team's card, auto-renew on), attaches it to the project's `vercelProject` and sets `siteUrl`; "Decline" emails the client the reason. Buying needs VERCEL_TOKEN, VERCEL_TEAM_ID and DOMAIN_REGISTRANT.
+  - **Right, business card** (`CardStudio`): the client's card in 3D (spin by dragging), cycling through 30 concepts (`src/lib/card-concepts.ts`, rendered by `CardConcept` + `card-concepts.css`), editable wording; below it **materials and quantities** with example prices (`src/lib/card-materials.ts`); the material's finish shows on the 3D card. One save stores design, wording, material and quantity in `client_projects.card_design`.
+- Below: **comments & suggestions** (emails the other side), **status** (6 stages + note + site link + Vercel project, admin-set and emailed), **photo/video dropbox** (private Blob under `portal/{projectId}/`, served only to people on the project by `/api/portal/file/[id]`, 500 MB per file), and **website styles** picks.
+- **Guided walkthrough** (`PortalTour`): spotlights each `[data-tour]` section on a person's first visit (remembered per browser), replays from "How this works". Clients and admins get slightly different steps.
+- `/portal/templates`: the 47 website starting points (`src/lib/site-templates.ts`, rendered by `src/components/site-templates/`), filterable by family; clients heart up to 12. Full previews at `/templates/[id]` (public, noindex). Photos are Unsplash with drawn-artwork fallback.
+- Tables: `client_projects`, `project_files`, `project_messages` (0007); `domain_requests` + `client_projects.domain`, `.vercel_project` (0008).

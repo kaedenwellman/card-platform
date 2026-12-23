@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -238,7 +239,20 @@ export const clientProjects = pgTable(
     statusNote: text("status_note").notNull().default(""), // what's happening right now, from Kaeden
     siteUrl: text("site_url"), // preview or live link, once there is one
     templatePicks: jsonb("template_picks").$type<string[]>().notNull().default([]),
-    cardDesign: jsonb("card_design").$type<{ design: string; palette: string; name: string; line: string; phone: string; email: string } | null>(),
+    // The client's saved business card: a concept design (src/lib/card-concepts.ts), their wording,
+    // and the material and quantity they'd like (src/lib/card-materials.ts).
+    cardDesign: jsonb("card_design").$type<{
+      design: string;
+      palette?: string;
+      name: string;
+      line: string;
+      phone: string;
+      email: string;
+      material?: string;
+      quantity?: number;
+    } | null>(),
+    domain: text("domain"), // the site's custom domain once bought and connected
+    vercelProject: text("vercel_project"), // Vercel project hosting the client's site; bought domains are attached to it
     ...timestamps,
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -278,4 +292,29 @@ export const projectMessages = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("project_messages_project_idx").on(t.projectId, t.createdAt)],
+);
+
+// Domains a client asks for from the portal. Kaeden approves (bought through the Vercel registrar
+// and attached to the project's Vercel site) or declines. BRANDIT covers up to the allowance of
+// the first year's price; the client pays the rest and all renewals.
+export const domainRequestStatus = pgEnum("domain_request_status", ["requested", "purchased", "declined", "failed"]);
+
+export const domainRequests = pgTable(
+  "domain_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => clientProjects.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+    price: doublePrecision("price").notNull(), // first year, USD, at the time of the request
+    renewalPrice: doublePrecision("renewal_price"),
+    covered: doublePrecision("covered").notNull(), // what BRANDIT pays of the first year
+    clientPays: doublePrecision("client_pays").notNull(),
+    status: domainRequestStatus("status").notNull().default("requested"),
+    note: text("note").notNull().default(""), // decline reason or purchase error
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("domain_requests_project_idx").on(t.projectId, t.createdAt)],
 );
