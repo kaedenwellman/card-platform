@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { createProject, deleteFile, postMessage, updateStatus, type PortalState } from "@/lib/portal-actions";
+import { createProject, deleteAdminFile, deleteFile, postMessage, updateStatus, type PortalState } from "@/lib/portal-actions";
 import { STAGES, type StageId } from "@/lib/portal-shared";
 
 export const field = "w-full rounded-lg border border-[#c9b8a3] bg-white px-3.5 py-2.5 text-base outline-none focus:border-gold";
@@ -143,6 +143,22 @@ export function DeleteFileButton({ projectId, fileId }: { projectId: string; fil
       disabled={pending}
       onClick={() => {
         if (confirm("Delete this file?")) start(async () => void (await deleteFile(projectId, fileId)));
+      }}
+      className="text-xs text-muted underline underline-offset-2 hover:text-red-700"
+    >
+      {pending ? "Deleting…" : "Delete"}
+    </button>
+  );
+}
+
+export function DeleteAdminFileButton({ fileId }: { fileId: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => {
+        if (confirm("Delete this file for good?")) start(async () => void (await deleteAdminFile(fileId)));
       }}
       className="text-xs text-muted underline underline-offset-2 hover:text-red-700"
     >

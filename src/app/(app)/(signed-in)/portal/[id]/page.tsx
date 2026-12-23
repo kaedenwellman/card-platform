@@ -2,11 +2,12 @@ import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { domainRequests, projectFiles, projectMessages } from "@/db/schema";
+import { adminFiles, domainRequests, projectFiles, projectMessages } from "@/db/schema";
 import { CardStudio, type CardChoice } from "@/components/portal/CardStudio";
 import { DomainPanel } from "@/components/portal/DomainPanel";
 import { FileDrop } from "@/components/portal/FileDrop";
-import { DeleteFileButton, MessageForm, StatusForm } from "@/components/portal/forms";
+import { DeleteAdminFileButton, DeleteFileButton, MessageForm, StatusForm } from "@/components/portal/forms";
+import { FileTile } from "@/components/portal/FileTile";
 import { PortalTour } from "@/components/portal/PortalTour";
 import { SitePreview } from "@/components/portal/SitePreview";
 import { qrSvg, siteOrigin } from "@/lib/card";
@@ -22,7 +23,6 @@ import "@/components/landing/brandit.css";
 export const metadata = { title: "My project · BRANDIT", robots: { index: false, follow: false } };
 
 const when = (d: Date) => d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const mb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const hostOf = (u: string | null) => {
   try {
     return u ? new URL(u).host : null;
@@ -51,10 +51,11 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
   if (!a) notFound();
   const { project: p, isAdmin } = a;
 
-  const [files, messages, requests] = await Promise.all([
+  const [files, messages, requests, mine] = await Promise.all([
     db().select().from(projectFiles).where(eq(projectFiles.projectId, id)).orderBy(desc(projectFiles.createdAt)),
     db().select().from(projectMessages).where(eq(projectMessages.projectId, id)).orderBy(asc(projectMessages.createdAt)),
     db().select().from(domainRequests).where(eq(domainRequests.projectId, id)).orderBy(desc(domainRequests.createdAt)),
+    isAdmin ? db().select().from(adminFiles).where(eq(adminFiles.projectId, id)).orderBy(desc(adminFiles.createdAt)) : Promise.resolve([]),
   ]);
   const stageIndex = STAGES.findIndex((s) => s.id === p.stage);
   const stage = STAGES[stageIndex];
@@ -164,46 +165,52 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
       </section>
 
       {/* Files */}
-      <Section id="files" eyebrow="Dropbox" title="Photos & videos" intro="Send me anything you'd like on your site: photos of you, your family, your work, your space, or short videos. Straight from your phone is fine.">
-        <FileDrop projectId={p.id} />
+      <Section id="files" eyebrow="Dropbox" title="Photos, videos & files" intro="Send me anything you'd like on your site: photos of you, your family, your work, your space, short videos, or your logo. Straight from your phone is fine. Files I share with you show up here too.">
+        <FileDrop target={{ kind: "project", projectId: p.id }} label={isAdmin ? "Share files with this client" : "Drop photos, videos and files here"} />
         {files.length > 0 && (
           <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {files.map((f) => {
-              const src = `/api/portal/file/${f.id}`;
-              const isVideo = f.contentType.startsWith("video/");
-              const showable = !f.contentType.includes("heic") && !f.contentType.includes("heif");
-              return (
-                <li key={f.id} className="overflow-hidden rounded-xl border border-line bg-white">
-                  <div className="aspect-square bg-paper">
-                    {isVideo ? (
-                      <video src={src} controls preload="metadata" className="h-full w-full object-cover" />
-                    ) : showable ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={src} alt={f.fileName} loading="lazy" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center p-3 text-center text-xs text-muted">iPhone photo (HEIC). Download to view.</div>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-1 p-3 text-xs">
-                    <span className="truncate text-ink" title={f.fileName}>
-                      {f.fileName}
-                    </span>
-                    <span className="text-muted">
-                      {mb(f.size)} · {when(f.createdAt)}
-                    </span>
-                    <span className="flex gap-3">
-                      <a href={`${src}?download=1`} className="text-muted underline underline-offset-2 hover:text-ink">
-                        Download
-                      </a>
-                      {(isAdmin || f.uploadedBy === a.user.id) && <DeleteFileButton projectId={p.id} fileId={f.id} />}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
+            {files.map((f) => (
+              <FileTile
+                key={f.id}
+                src={`/api/portal/file/${f.id}`}
+                name={f.fileName}
+                contentType={f.contentType}
+                size={f.size}
+                createdAt={f.createdAt}
+                badge={f.fromAdmin ? "From Kaeden" : undefined}
+                action={(isAdmin || f.uploadedBy === a.user.id) && <DeleteFileButton projectId={p.id} fileId={f.id} />}
+              />
+            ))}
           </ul>
         )}
       </Section>
+
+      {/* Kaeden only: site image library + private files for this client */}
+      {isAdmin && (
+        <section className="rounded-[24px] border-2 border-dashed border-ink/30 p-6 sm:p-8">
+          <p className="bi-eyebrow">Only you see this</p>
+          <h2 className="mt-2 font-serif text-3xl">Your files for {title}</h2>
+          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+            {(["site", "private"] as const).map((kind) => {
+              const list = mine.filter((f) => f.kind === kind);
+              return (
+                <div key={kind}>
+                  <h3 className="font-serif text-xl">{kind === "site" ? "Site image library" : "Private files"}</h3>
+                  <p className="mb-3 text-sm text-muted">{kind === "site" ? "Images and video you'll use on their website." : "Notes, contracts, exports. Never shown to the client."}</p>
+                  <FileDrop target={{ kind, projectId: p.id }} label={kind === "site" ? "Add to site library" : "Add private files"} />
+                  {list.length > 0 && (
+                    <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {list.map((f) => (
+                        <FileTile key={f.id} src={`/api/portal/admin-file/${f.id}`} name={f.fileName} contentType={f.contentType} size={f.size} createdAt={f.createdAt} action={<DeleteAdminFileButton fileId={f.id} />} />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Website styles */}
       <Section id="styles" eyebrow="First things first" title="Website styles" intro="Browse dozens of very different looks and pick the ones that feel like you. We'll use your picks as the starting point.">

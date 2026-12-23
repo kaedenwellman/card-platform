@@ -272,6 +272,7 @@ export const projectFiles = pgTable(
     fileName: text("file_name").notNull(),
     contentType: text("content_type").notNull(),
     size: integer("size").notNull(),
+    fromAdmin: boolean("from_admin").notNull().default(false), // Kaeden shared it with the client
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("project_files_project_idx").on(t.projectId, t.createdAt)],
@@ -318,4 +319,23 @@ export const domainRequests = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
   },
   (t) => [index("domain_requests_project_idx").on(t.projectId, t.createdAt)],
+);
+
+// Kaeden's own files, never shown to clients: "private" (notes, contracts, exports; optionally
+// tagged to a client) and "site" (the image library for building a client's website).
+export const adminFileKind = pgEnum("admin_file_kind", ["private", "site"]);
+
+export const adminFiles = pgTable(
+  "admin_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").references(() => clientProjects.id, { onDelete: "set null" }),
+    kind: adminFileKind("kind").notNull(),
+    pathname: text("pathname").notNull(), // private Blob path under admin/
+    fileName: text("file_name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_files_project_idx").on(t.projectId, t.createdAt), index("admin_files_kind_idx").on(t.kind, t.createdAt)],
 );

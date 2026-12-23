@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { issueSignedToken } from "@vercel/blob";
 import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client";
 import { MAX_PHOTO_BYTES, MAX_RESUME_BYTES } from "@/lib/limits";
-import { accessibleProject } from "@/lib/portal";
+import { accessibleProject, portalViewer } from "@/lib/portal";
 import { MAX_PORTAL_FILE_BYTES, PORTAL_FILE_TYPES } from "@/lib/portal-shared";
 
 const RULES = [
@@ -37,6 +37,11 @@ export async function POST(request: Request) {
         if (portal) {
           if (!(await accessibleProject(portal[1]))) throw new Error("You can't upload to this project");
           rule = { folder: "portal", allowedContentTypes: PORTAL_FILE_TYPES, maximumSizeInBytes: MAX_PORTAL_FILE_BYTES };
+        }
+        // Kaeden's own files: admin/{random}.{ext} or admin/{projectId}/{random}.{ext}, admins only.
+        if (/^admin\/(?:[0-9a-f-]{36}\/)?[0-9a-f-]{36}\.[a-z0-9]{2,5}$/.test(pathname)) {
+          if (!(await portalViewer())?.isAdmin) throw new Error("Admins only");
+          rule = { folder: "admin", allowedContentTypes: PORTAL_FILE_TYPES, maximumSizeInBytes: MAX_PORTAL_FILE_BYTES };
         }
         if (!rule) throw new Error("Invalid upload path");
         const limits = { allowedContentTypes: rule.allowedContentTypes, maximumSizeInBytes: rule.maximumSizeInBytes };

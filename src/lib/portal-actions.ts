@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { clientProjects, domainRequests, projectFiles, projectMessages } from "@/db/schema";
+import { adminFiles, clientProjects, domainRequests, projectFiles, projectMessages } from "@/db/schema";
 import { CORNERS, conceptIds } from "./card-concepts";
 import { QUANTITIES, materialIds } from "./card-materials";
 import { attachDomain, buyDomain, candidates, isDomain, purchaseSetup, searchDomains, split, type DomainResult } from "./domains";
@@ -136,13 +136,16 @@ export async function recordUploads(input: z.input<typeof NewFile>[]): Promise<P
   if (!a) return fail("You can't upload to this project.");
   for (const f of files.data) {
     if (f.projectId !== projectId || !f.pathname.startsWith(`portal/${projectId}/`) || f.pathname.includes("..")) return fail("Invalid upload.");
-    if (!PORTAL_FILE_TYPES.includes(f.contentType)) return fail("Only photos and videos can be uploaded.");
+    if (!PORTAL_FILE_TYPES.includes(f.contentType)) return fail(`${f.fileName}: that file type isn't supported.`);
   }
   await db()
     .insert(projectFiles)
-    .values(files.data.map((f) => ({ projectId, uploadedBy: a.user.id, pathname: f.pathname, fileName: f.fileName, contentType: f.contentType, size: f.size })));
+    .values(files.data.map((f) => ({ projectId, uploadedBy: a.user.id, fromAdmin: a.isAdmin, pathname: f.pathname, fileName: f.fileName, contentType: f.contentType, size: f.size })));
   await db().update(clientProjects).set({ updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
-  if (!a.isAdmin) {
+  if (a.isAdmin) {
+    const n = files.data.length;
+    await notifyPortal(a.project.clientEmail, { heading: `Kaeden shared ${n} file${n === 1 ? "" : "s"} with you`, lines: files.data.map((f) => f.fileName), path: projectPath(projectId), linkLabel: "See them" });
+  } else {
     const who = a.project.businessName || a.project.clientName || a.project.clientEmail;
     const n = files.data.length;
     await notifyPortal(adminEmails(), { heading: `${who} uploaded ${n} file${n === 1 ? "" : "s"}`, lines: files.data.map((f) => f.fileName), path: projectPath(projectId), linkLabel: "See files" }, a.email);
@@ -347,5 +350,50 @@ export async function declineDomain(requestId: string, note: string): Promise<Po
     linkLabel: "Pick another",
   });
   revalidatePath(projectPath(r.projectId));
+  return { ok: true };
+}
+
+// ---------- Kaeden's own files: private (optionally tagged to a client) and site libraries ----------
+
+const AdminFile = z.object({
+  pathname: z.string().max(300),
+  fileName: z.string().trim().min(1).max(200),
+  contentType: z.string().max(120),
+  size: z.number().int().positive().max(MAX_PORTAL_FILE_BYTES),
+});
+
+export async function recordAdminUploads(target: { kind: "private" | "site"; projectId: string | null }, input: z.input<typeof AdminFile>[]): Promise<PortalState> {
+  const v = await portalViewer();
+  if (!v?.isAdmin) return fail("Admins only.");
+  if (target.kind !== "private" && target.kind !== "site") return fail("Pick where these go.");
+  if (target.kind === "site" && !target.projectId) return fail("Pick a client for their site library.");
+  if (target.projectId && !v.projects.some((p) => p.id === target.projectId)) return fail("That client doesn't exist.");
+  const files = z.array(AdminFile).min(1).max(50).safeParse(input);
+  if (!files.success) return fail("Those files couldn't be saved.");
+  const prefix = target.projectId ? `admin/${target.projectId}/` : "admin/";
+  for (const f of files.data) {
+    const rest = f.pathname.slice(prefix.length);
+    if (!f.pathname.startsWith(prefix) || rest.includes("/") || f.pathname.includes("..")) return fail("Invalid upload.");
+    if (!PORTAL_FILE_TYPES.includes(f.contentType)) return fail(`${f.fileName}: that file type isn't supported.`);
+  }
+  await db()
+    .insert(adminFiles)
+    .values(files.data.map((f) => ({ projectId: target.projectId, kind: target.kind, pathname: f.pathname, fileName: f.fileName, contentType: f.contentType, size: f.size })));
+  revalidatePath("/portal");
+  if (target.projectId) revalidatePath(projectPath(target.projectId));
+  return { ok: true };
+}
+
+export async function deleteAdminFile(fileId: string): Promise<PortalState> {
+  const v = await portalViewer();
+  if (!v?.isAdmin) return fail("Admins only.");
+  if (!/^[0-9a-f-]{36}$/i.test(fileId)) return fail("That file is already gone.");
+  const [f] = await db().select().from(adminFiles).where(eq(adminFiles.id, fileId)).limit(1);
+  if (!f) return fail("That file is already gone.");
+  await db().delete(adminFiles).where(eq(adminFiles.id, fileId));
+  const { del } = await import("@vercel/blob");
+  await del(f.pathname).catch((err) => console.error("Blob delete failed", err));
+  revalidatePath("/portal");
+  if (f.projectId) revalidatePath(projectPath(f.projectId));
   return { ok: true };
 }
