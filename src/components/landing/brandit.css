@@ -10,14 +10,16 @@
 }
 .bi-h1 {
   font-family: var(--font-serif);
-  font-size: clamp(42px, 6.4vw, 76px);
+  font-size: clamp(44px, 6.2vw, 92px);
+  text-wrap: balance;
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.02em;
 }
 .bi-h2 {
   font-family: var(--font-serif);
-  font-size: clamp(32px, 4.4vw, 50px);
+  font-size: clamp(32px, 4.4vw, 54px);
+  text-wrap: balance;
   font-weight: 500;
   line-height: 1.08;
   letter-spacing: -0.015em;
@@ -30,6 +32,7 @@
 
 .bi-btn {
   display: inline-block;
+  white-space: nowrap; /* button text never wraps */
   border-radius: 999px;
   background: var(--color-gold);
   color: #fff;
@@ -47,7 +50,23 @@
 .bi-shot { box-shadow: 0 18px 40px -24px rgba(43, 36, 32, 0.45); }
 .bi-cardrow { background: #2b2420; color: #faf6ef; }
 .bi-cardrow .text-muted { color: #cdbfae; }
-.bi-video { background: #e9dfd1; border: 1px dashed #c9b8a3; padding: 24px; }
+.bi-video { background: rgba(250, 246, 239, 0.08); border: 1px dashed rgba(250, 246, 239, 0.4); color: #d9cbbb; padding: 24px; }
+
+/* Real colour instead of beige bands (shadows and text tinted to match) */
+.bi-promise { background: var(--color-gold); color: #fff8f2; box-shadow: 0 24px 50px -30px #6e2f15; }
+.bi-promise-list { display: flex; flex-direction: column; gap: 10px; font-size: clamp(19px, 2vw, 23px); line-height: 1.35; }
+.bi-promise-list li::before { content: "→ "; opacity: 0.7; }
+.bi-story { background: #2b2420; color: #faf6ef; }
+.bi-story .bi-h2 { color: #fff8f2; }
+.bi-story p { color: #e7dccf; }
+.bi-story .bi-story-end { color: #fff8f2; font-weight: 600; }
+.bi-cardrow .bi-h2 { color: #fff8f2; }
+
+/* How it works: a plain numbered list, no boxes or rules */
+.bi-steps { counter-reset: step; display: flex; flex-direction: column; gap: 18px; font-size: 20px; line-height: 1.4; }
+.bi-steps li { counter-increment: step; display: grid; grid-template-columns: 2.2em 1fr; }
+.bi-steps li::before { content: counter(step); font-family: var(--font-serif); font-size: 1.5em; line-height: 1; color: var(--color-gold); }
+.bi-steps b { font-weight: 650; }
 
 .bi-num {
   display: inline-grid;

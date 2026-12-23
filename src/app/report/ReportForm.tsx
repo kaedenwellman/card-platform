@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { submitReport, type ReportState } from "@/lib/report-actions";
 import { REPORT_REASONS } from "@/lib/reports";
 
-const field = "w-full border border-line bg-transparent px-3 py-2.5 text-base outline-none focus:border-muted";
+const field = "w-full border border-line bg-transparent px-3 py-2.5 text-base focus:border-muted";
 
 export function ReportForm({ slug }: { slug: string }) {
   const [state, action, pending] = useActionState<ReportState, FormData>(submitReport, null);

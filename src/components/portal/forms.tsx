@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { createProject, deleteAdminFile, deleteFile, postMessage, updateStatus, type PortalState } from "@/lib/portal-actions";
 import { STAGES, type StageId } from "@/lib/portal-shared";
 
-export const field = "w-full rounded-lg border border-[#c9b8a3] bg-white px-3.5 py-2.5 text-base outline-none focus:border-gold";
+export const field = "w-full rounded-lg border border-[#c9b8a3] bg-white px-3.5 py-2.5 text-base focus:border-gold";
 export const btn = "rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-bg hover:bg-gold hover:text-white disabled:opacity-60";
 
 function Err({ state }: { state: PortalState }) {
@@ -101,7 +101,7 @@ export function MessageForm({ projectId, isAdmin }: { projectId: string; isAdmin
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="kind" value={kind} />
       {!isAdmin && (
-        <div className="flex gap-2" role="radiogroup" aria-label="Type of message">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Type of message">
           {(["comment", "concern"] as const).map((k) => (
             <button
               key={k}

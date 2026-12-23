@@ -12,21 +12,21 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             BRANDIT
           </Link>
           <nav className="app-nav flex items-center gap-5 text-[15px] sm:gap-7">
-            <Link href="/#work" className="hidden text-muted hover:text-ink sm:inline">
+            <Link href="/#work" className="text-muted hover:text-ink">
               Work
             </Link>
-            <Link href="/#about" className="hidden text-muted hover:text-ink sm:inline">
+            <Link href="/#about" className="text-muted hover:text-ink">
               About
             </Link>
+            <Link href="/#contact" className="text-muted hover:text-ink">
+              Contact
+            </Link>
             <Show when="signed-in">
-              <Link href="/portal" className="text-muted hover:text-ink">
+              <Link href="/portal" className="font-semibold text-ink hover:text-gold">
                 My project
               </Link>
               <UserButton />
             </Show>
-            <Link href="/#contact" className="rounded-full bg-ink px-5 py-2.5 font-semibold text-bg hover:bg-gold hover:text-white">
-              Let&apos;s talk
-            </Link>
           </nav>
         </header>
         <main className="flex-1 py-8">{children}</main>

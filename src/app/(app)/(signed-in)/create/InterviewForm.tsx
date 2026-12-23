@@ -11,7 +11,7 @@ const STORAGE_KEY = "resume-interview-v1";
 const empty = (): InterviewAnswers =>
   ({ name: "", email: "", phone: "", ...Object.fromEntries(INTERVIEW_QUESTIONS.map((q) => [q.id, ""])) }) as InterviewAnswers;
 
-const input = "w-full border border-line bg-transparent p-3 text-base outline-none focus:border-muted";
+const input = "w-full border border-line bg-transparent p-3 text-base focus:border-muted";
 
 // "Don't have a resume?" One question per screen; answers can be typed or spoken.
 export function InterviewForm({

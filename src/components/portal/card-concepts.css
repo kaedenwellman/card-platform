@@ -11,7 +11,7 @@
   background: var(--cc-bg);
   color: var(--cc-ink);
   font-family: var(--cc-fb);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 24px 44px -22px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(43, 30, 20, 0.1), 0 24px 44px -22px rgba(43, 30, 20, 0.55);
   user-select: none;
 }
 .cc-h { aspect-ratio: 3.5 / 2; }

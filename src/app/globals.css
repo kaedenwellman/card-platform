@@ -4,8 +4,8 @@
    terracotta accent. "gold" is the historical name of the accent token. Customers' public sites
    don't use these; they have their own palettes (src/lib/design.ts, profile.css). */
 @theme {
-  --color-bg: #faf6ef;
-  --color-paper: #f1e8dc;
+  --color-bg: #fffcf8;
+  --color-paper: #f6efe6;
   --color-ink: #2b2420;
   --color-muted: #6f655c;
   --color-line: #d9ccbb;
@@ -24,3 +24,8 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+/* Never remove the focus ring: keyboard users always see where they are. */
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+/* Code-style text gets slashed zeros so 0 and O can't be confused. */
+code, kbd, samp, pre, .font-mono { font-variant-numeric: slashed-zero; }

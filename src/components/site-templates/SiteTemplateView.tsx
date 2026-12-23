@@ -29,7 +29,7 @@ function Nav({ cta = "Order a cake" }: { cta?: string }) {
           <span key={n}>{n}</span>
         ))}
       </span>
-      <span className="st-btn st-btn-sm">{cta}</span>
+      <span className="st-navcta">{cta}</span>
     </nav>
   );
 }
@@ -42,6 +42,7 @@ function Services({ numbered = false }: { numbered?: boolean }) {
           {numbered && <span className="st-num">{String(i + 1).padStart(2, "0")}</span>}
           <h3>{s.title}</h3>
           <p>{s.body}</p>
+          <p className="st-price">{s.price}</p>
         </div>
       ))}
     </div>
@@ -171,7 +172,6 @@ function Magazine({ t }: P) {
       <section className="mg-feature">
         <Art a={a} className="mg-hero" />
         <div className="mg-cap">
-          <span className="mg-kicker">Cover story</span>
           <h2>{S.tagline}</h2>
         </div>
       </section>
@@ -241,7 +241,6 @@ function Bento({ t }: P) {
       <Nav />
       <section className="bt-grid st-pad">
         <div className="bt-tile bt-hero st-reveal">
-          <span className="bt-chip">Family-owned since 1998</span>
           <h1>{S.tagline}</h1>
           <span className="st-btn">Order a cake</span>
         </div>
@@ -322,10 +321,9 @@ function Glass({ t }: P) {
       <Nav />
       <section className="gl-hero st-pad">
         <div className="gl-panel gl-main">
-          <span className="gl-chip">Three generations · One oven</span>
           <h1>{S.tagline}</h1>
           <p>{S.intro}</p>
-          <span className="st-btn">Visit the shop</span>
+          <span className="st-btn">Get directions</span>
         </div>
         <div className="gl-panel gl-photo">
           <Art a={a} />
@@ -358,9 +356,8 @@ function PhotoHero({ t }: P) {
         <div className="ph-shade" />
         <Nav />
         <div className="ph-copy">
-          <span className="ph-kicker">{S.name}</span>
           <h1>{S.tagline}</h1>
-          <span className="st-btn">Plan your visit</span>
+          <span className="st-btn">Get directions</span>
         </div>
         <span className="ph-scroll">Scroll</span>
       </section>
@@ -403,7 +400,6 @@ function SplitPanel({ t }: P) {
             <span key={n}>{n}</span>
           ))}
         </nav>
-        <span className="sp-kicker">Our story</span>
         <p className="sp-lead">{S.intro}</p>
         <Services />
         <Art a={b} className="sp-inline" />
@@ -422,10 +418,9 @@ function Warm({ t }: P) {
       <Nav />
       <section className="wm-hero st-pad">
         <div>
-          <span className="wm-eyebrow">Family-owned since 1998</span>
           <h1>{S.tagline}</h1>
           <p>{S.intro}</p>
-          <span className="st-btn">Come visit</span>
+          <span className="st-btn">Get directions</span>
         </div>
         <Art a={a} className="wm-photo" />
       </section>
@@ -490,7 +485,6 @@ function Horizontal({ t }: P) {
       <Nav />
       <div className="hz-track">
         <section className="hz-panel hz-title">
-          <span className="hz-kicker">{S.name}</span>
           <h1>{S.tagline}</h1>
           <p>{S.intro}</p>
           <span className="hz-hint">Scroll sideways →</span>
@@ -574,7 +568,7 @@ function Y2K({ t }: P) {
           <div className="y2-body">
             <h1>{S.name}</h1>
             <p>{S.tagline}</p>
-            <span className="st-btn">★ Order now ★</span>
+            <span className="st-btn">★ Order a cake ★</span>
           </div>
         </div>
         <div className="y2-win y2-pic">
@@ -641,7 +635,7 @@ function Memphis({ t }: P) {
           <em>big smiles.</em>
         </h1>
         <p>{S.intro}</p>
-        <span className="st-btn">Order a cake!</span>
+        <span className="st-btn">Order a cake</span>
         <Art a={a} className="mp-photo" />
       </section>
       <section className="st-pad">
@@ -666,7 +660,6 @@ function Deco({ t }: P) {
       <Nav />
       <section className="dc-hero st-pad">
         <div className="dc-fan" aria-hidden="true" />
-        <span className="dc-est">Est. MCMXCVIII</span>
         <h1>{S.name}</h1>
         <div className="dc-rule" />
         <p>{S.tagline}</p>
@@ -700,7 +693,7 @@ function Organic({ t }: P) {
         <div>
           <h1>{S.tagline}</h1>
           <p>{S.intro}</p>
-          <span className="st-btn">Find us</span>
+          <span className="st-btn">Get directions</span>
         </div>
         <div className="og-blob">
           <Art a={a} />
@@ -826,7 +819,6 @@ function Luxe({ t }: P) {
     <>
       <Nav cta="Reserve" />
       <section className="lx-hero">
-        <span className="lx-est">Est. 1998 · Colorado Springs</span>
         <h1>{S.name}</h1>
         <div className="lx-line" />
         <p>{S.tagline}</p>
@@ -884,7 +876,6 @@ function Timeline({ t }: P) {
     <>
       <Nav />
       <section className="tl-hero st-pad">
-        <span className="tl-eyebrow">Our family story</span>
         <h1>{S.tagline}</h1>
         <p>{S.intro}</p>
       </section>

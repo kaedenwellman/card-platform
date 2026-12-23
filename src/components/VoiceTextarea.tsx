@@ -101,7 +101,7 @@ export function VoiceTextarea({
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
           placeholder={placeholder}
-          className="w-full resize-y border border-line bg-transparent p-3 pb-14 text-base leading-relaxed outline-none focus:border-muted"
+          className="w-full resize-y border border-line bg-transparent p-3 pb-14 text-base leading-relaxed focus:border-muted"
         />
         {supported && (
           <button

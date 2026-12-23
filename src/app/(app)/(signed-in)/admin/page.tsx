@@ -124,7 +124,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           name="site"
           defaultValue={lookup}
           placeholder="Find a site by address, e.g. jane-smith"
-          className="min-w-0 flex-1 border border-line bg-transparent px-3 py-2 outline-none focus:border-muted"
+          className="min-w-0 flex-1 border border-line bg-transparent px-3 py-2 focus:border-muted"
         />
         <button className="border border-line px-4 py-2 hover:border-muted">Find</button>
       </form>

@@ -6,7 +6,7 @@ import { VoiceTextarea } from "@/components/VoiceTextarea";
 import { addEntry, updateEntry } from "@/lib/actions";
 import { uploadPhoto } from "@/lib/upload-photo";
 
-export const fieldClass = "w-full border border-line bg-transparent p-3 text-base outline-none focus:border-muted";
+export const fieldClass = "w-full border border-line bg-transparent p-3 text-base focus:border-muted";
 const NEW = "__new__";
 
 export type EntryValues = {

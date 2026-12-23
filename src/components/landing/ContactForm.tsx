@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { submitInquiry, type InquiryState } from "@/lib/inquiry-actions";
 import { NEEDS } from "@/lib/inquiries";
 
-const field = "bi-field w-full rounded-lg bg-white px-3.5 py-3 text-base outline-none";
+const field = "bi-field w-full rounded-lg bg-white px-3.5 py-3 text-base";
 
 // The home page's main call to action. Messages are saved and emailed to Kaeden.
 export function ContactForm() {
