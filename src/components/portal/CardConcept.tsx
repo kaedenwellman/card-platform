@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { CardConcept as Concept } from "@/lib/card-concepts";
+import type { CardConcept as Concept, Corners } from "@/lib/card-concepts";
 import type { Material } from "@/lib/card-materials";
 import { photoUrl, type FontKey } from "@/lib/site-templates";
 import "./card-concepts.css";
@@ -115,19 +115,6 @@ function Front({ c, f }: { c: Concept; f: CardFace }) {
             <h3 className="cc-name">{name}</h3>
             {line && <p className="cc-line">{line}</p>}
           </div>
-          <Contact f={f} />
-        </>
-      );
-    case "vertical":
-      return (
-        <>
-          <span className="cc-rule" />
-          <h3 className="cc-name">
-            {name.split(/\s+/).map((w, i) => (
-              <span key={i}>{w}</span>
-            ))}
-          </h3>
-          {line && <p className="cc-line">{line}</p>}
           <Contact f={f} />
         </>
       );
@@ -264,8 +251,28 @@ function Back({ c, f }: { c: Concept; f: CardFace }) {
   }
 }
 
-export function CardConcept({ concept: c, face, side, finish, className }: { concept: Concept; face: CardFace; side: "front" | "back"; finish?: Material["finish"]; className?: string }) {
+// Long names and lines shrink so they never crowd the card.
+const nameScale = (n: string) => (n.length > 26 ? 0.68 : n.length > 21 ? 0.78 : n.length > 16 ? 0.88 : 1);
+const lineScale = (n: string) => (n.length > 44 ? 0.78 : n.length > 34 ? 0.88 : 1);
+
+export function CardConcept({
+  concept: c,
+  face,
+  side,
+  finish,
+  corners = "square",
+  className,
+}: {
+  concept: Concept;
+  face: CardFace;
+  side: "front" | "back";
+  finish?: Material["finish"];
+  corners?: Corners;
+  className?: string;
+}) {
   const style = {
+    "--cc-ns": nameScale(face.name || "Your Name"),
+    "--cc-ls": lineScale(face.line),
     "--cc-bg": c.bg,
     "--cc-ink": c.ink,
     "--cc-sub": c.sub,
@@ -275,7 +282,8 @@ export function CardConcept({ concept: c, face, side, finish, className }: { con
   } as CSSProperties;
   const cls = [
     "cc",
-    c.vertical ? "cc-v" : "cc-h",
+    "cc-h",
+    corners === "rounded" ? "cc-rounded" : "cc-square",
     `cc-l-${c.layout}`,
     `cc-t-${c.texture}`,
     `cc-id-${c.id}`,
@@ -286,9 +294,11 @@ export function CardConcept({ concept: c, face, side, finish, className }: { con
     className ?? "",
   ].join(" ");
   return (
-    <div className={cls} style={style} role="img" aria-label={`${c.name} business card, ${side}`}>
-      <div className="cc-in">{side === "front" ? <Front c={c} f={face} /> : <Back c={c} f={face} />}</div>
-      <span className="cc-finish" aria-hidden="true" />
+    <div className="cc-wrap">
+      <div className={cls} style={style} role="img" aria-label={`${c.name} business card, ${side}`}>
+        <div className="cc-in">{side === "front" ? <Front c={c} f={face} /> : <Back c={c} f={face} />}</div>
+        <span className="cc-finish" aria-hidden="true" />
+      </div>
     </div>
   );
 }

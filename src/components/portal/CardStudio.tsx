@@ -3,13 +3,13 @@
 import { useState, useTransition } from "react";
 import { Card3D } from "@/components/landing/Card3D";
 import "@/components/landing/looks.css";
-import { CARD_CONCEPTS } from "@/lib/card-concepts";
+import { CARD_CONCEPTS, CORNERS, type Corners } from "@/lib/card-concepts";
 import { MATERIALS, QUANTITIES, getMaterial, money, type Quantity } from "@/lib/card-materials";
 import { saveCardDesign } from "@/lib/portal-actions";
 import { CardConcept, type CardFace } from "./CardConcept";
 import { btn, field } from "./forms";
 
-export type CardChoice = { design: string; name: string; line: string; phone: string; email: string; material: string; quantity: Quantity };
+export type CardChoice = { design: string; name: string; line: string; phone: string; email: string; material: string; quantity: Quantity; corners: Corners };
 
 // Right-hand column of the portal: the client's card in 3D, a cycler through every concept, the
 // wording, and (below) materials and quantities with example prices. One save keeps it all.
@@ -29,8 +29,8 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
   const material = getMaterial(c.material);
   const price = material.prices[c.quantity];
   const wrap = (side: "front" | "back") => (
-    <div style={{ width: concept.vertical ? "58%" : "100%", margin: "0 auto" }}>
-      <CardConcept concept={concept} face={face} side={side} finish={material.finish} />
+    <div>
+      <CardConcept concept={concept} face={face} side={side} finish={material.finish} corners={c.corners} />
     </div>
   );
 
@@ -66,6 +66,22 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
             ›
           </button>
         </div>
+        <div className="mt-4 flex items-center justify-center gap-2" role="radiogroup" aria-label="Corners">
+          <span className="text-sm text-muted">Corners</span>
+          {CORNERS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={c.corners === k}
+              onClick={() => set({ corners: k })}
+              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm capitalize ${c.corners === k ? "border-ink bg-ink text-bg" : "border-[#c9b8a3] bg-white"}`}
+            >
+              <span aria-hidden="true" className={`inline-block h-3 w-5 border-2 border-current ${k === "rounded" ? "rounded-[5px]" : ""}`} />
+              {k}
+            </button>
+          ))}
+        </div>
         <div className="mt-4 flex snap-x gap-2 overflow-x-auto pb-2" role="listbox" aria-label="All card designs">
           {CARD_CONCEPTS.map((x) => (
             <button
@@ -78,8 +94,8 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
               onClick={() => set({ design: x.id })}
               className={`flex w-[92px] shrink-0 snap-start items-center justify-center rounded-lg p-1 ${x.id === concept.id ? "bg-white ring-2 ring-gold" : "hover:bg-white"}`}
             >
-              <div style={{ width: x.vertical ? 34 : 84 }}>
-                <CardConcept concept={x} face={face} side="front" />
+              <div style={{ width: 84 }}>
+                <CardConcept concept={x} face={face} side="front" corners={c.corners} />
               </div>
             </button>
           ))}

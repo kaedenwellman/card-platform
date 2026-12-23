@@ -250,6 +250,7 @@ export const clientProjects = pgTable(
       email: string;
       material?: string;
       quantity?: number;
+      corners?: string;
     } | null>(),
     domain: text("domain"), // the site's custom domain once bought and connected
     vercelProject: text("vercel_project"), // Vercel project hosting the client's site; bought domains are attached to it

@@ -12,7 +12,6 @@ export type CardLayout =
   | "monogram"
   | "stripe"
   | "frame"
-  | "vertical"
   | "qrfront"
   | "signature"
   | "photo"
@@ -22,7 +21,7 @@ export type CardLayout =
   | "grid"
   | "brutal";
 
-export type CardTexture = "none" | "paper" | "kraft" | "linen" | "marble" | "wood" | "metal" | "mesh" | "sunset" | "frost" | "retro";
+export type CardTexture = "none" | "paper" | "kraft" | "linen" | "marble" | "wood" | "metal" | "mesh" | "frost" | "retro";
 export type CardBack = "qr" | "logo" | "pattern" | "qrside";
 
 export type CardConcept = {
@@ -30,7 +29,6 @@ export type CardConcept = {
   name: string;
   vibe: string;
   layout: CardLayout;
-  vertical?: boolean;
   bg: string;
   ink: string;
   sub: string; // secondary text
@@ -55,8 +53,6 @@ export const CARD_CONCEPTS: CardConcept[] = [
   c({ id: "minimal-dot", name: "Tiny Dot", vibe: "Almost empty, on purpose. One red dot.", layout: "dot", bg: "#ffffff", ink: "#161616", sub: "#8a8a8a", accent: "#e03a1e", font: "inter", body: "inter", texture: "none", back: "qrside" }),
   c({ id: "letterpress", name: "Letterpress", vibe: "Pressed-in type on soft cream cotton.", layout: "frame", bg: "#f3ede1", ink: "#28483a", sub: "#6d7a70", accent: "#28483a", font: "cormorant", body: "cormorant", texture: "paper", back: "logo" }),
   c({ id: "kraft-stamp", name: "Kraft Stamp", vibe: "Brown kraft paper with a rubber-stamp feel.", layout: "center", bg: "#b48a5a", ink: "#2d1d0f", sub: "#4f3720", accent: "#2d1d0f", font: "spacemono", body: "spacemono", texture: "kraft", back: "pattern" }),
-  c({ id: "vertical-modern", name: "Tall Modern", vibe: "Portrait card, stacked type. Stands out in a stack.", layout: "vertical", vertical: true, bg: "#f2f0eb", ink: "#121212", sub: "#6b6862", accent: "#121212", font: "space", body: "inter", texture: "none", back: "qr" }),
-  c({ id: "vertical-sunset", name: "Tall Sunset", vibe: "Portrait card in a warm sunset gradient.", layout: "vertical", vertical: true, bg: "#ff7a59", ink: "#ffffff", sub: "#ffe6dc", accent: "#ffffff", font: "bricolage", body: "inter", texture: "sunset", back: "logo" }),
   c({ id: "neon-night", name: "Neon Night", vibe: "Dark card, glowing name. Made for the evening crowd.", layout: "center", bg: "#07070d", ink: "#7df9ff", sub: "#8b8ba8", accent: "#ff3d81", font: "syne", body: "inter", texture: "none", back: "pattern", glow: true }),
   c({ id: "swiss-grid", name: "Swiss Grid", vibe: "Grid lines, numbers, one strong red.", layout: "grid", bg: "#ffffff", ink: "#111111", sub: "#6e6e6e", accent: "#e30613", font: "inter", body: "inter", texture: "none", back: "qrside" }),
   c({ id: "brutal-yellow", name: "Sticker Bold", vibe: "Thick outlines and sunny yellow. Fun and loud.", layout: "brutal", bg: "#fde047", ink: "#000000", sub: "#2a2a2a", accent: "#ff5ca8", font: "bricolage", body: "space", texture: "none", back: "pattern" }),
@@ -80,4 +76,8 @@ export const CARD_CONCEPTS: CardConcept[] = [
 ];
 
 export const getConcept = (id: string | undefined) => CARD_CONCEPTS.find((x) => x.id === id) ?? CARD_CONCEPTS[0];
+
+// Corner style for the printed card. Square is the standard cut; rounded is the option.
+export const CORNERS = ["square", "rounded"] as const;
+export type Corners = (typeof CORNERS)[number];
 export const conceptIds = CARD_CONCEPTS.map((x) => x.id) as [string, ...string[]];

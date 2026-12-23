@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { clientProjects, domainRequests, projectFiles, projectMessages } from "@/db/schema";
-import { conceptIds } from "./card-concepts";
+import { CORNERS, conceptIds } from "./card-concepts";
 import { QUANTITIES, materialIds } from "./card-materials";
 import { attachDomain, buyDomain, candidates, isDomain, purchaseSetup, searchDomains, split, type DomainResult } from "./domains";
 import { adminEmails, notifyPortal } from "./email";
@@ -185,6 +185,7 @@ const CardChoice = z.object({
   email: z.string().trim().max(120),
   material: z.enum(materialIds),
   quantity: z.number().refine((q) => (QUANTITIES as readonly number[]).includes(q), "Pick a quantity."),
+  corners: z.enum(CORNERS).default("square"),
 });
 
 export async function saveCardDesign(projectId: string, choice: z.input<typeof CardChoice>): Promise<PortalState> {
@@ -198,7 +199,7 @@ export async function saveCardDesign(projectId: string, choice: z.input<typeof C
     const d = parsed.data;
     await notifyPortal(
       adminEmails(),
-      { heading: `${who} saved a business card`, lines: [`Design: ${d.design}`, `Material: ${d.material}, ${d.quantity} cards`], path: projectPath(projectId), linkLabel: "See it" },
+      { heading: `${who} saved a business card`, lines: [`Design: ${d.design}, ${d.corners} corners`, `Material: ${d.material}, ${d.quantity} cards`], path: projectPath(projectId), linkLabel: "See it" },
       a.email,
     );
   }

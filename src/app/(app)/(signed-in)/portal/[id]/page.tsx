@@ -10,7 +10,7 @@ import { DeleteFileButton, MessageForm, StatusForm } from "@/components/portal/f
 import { PortalTour } from "@/components/portal/PortalTour";
 import { SitePreview } from "@/components/portal/SitePreview";
 import { qrSvg, siteOrigin } from "@/lib/card";
-import { conceptIds } from "@/lib/card-concepts";
+import { conceptIds, type Corners } from "@/lib/card-concepts";
 import { QUANTITIES, materialIds, type Quantity } from "@/lib/card-materials";
 import { DOMAIN_ALLOWANCE } from "@/lib/domains";
 import { accessibleProject } from "@/lib/portal";
@@ -69,6 +69,7 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
     email: saved?.email ?? p.clientEmail,
     material: saved?.material && materialIds.includes(saved.material) ? saved.material : materialIds[0],
     quantity: (QUANTITIES as readonly number[]).includes(saved?.quantity ?? 0) ? (saved!.quantity as Quantity) : 250,
+    corners: (saved?.corners === "rounded" ? "rounded" : "square") as Corners,
   };
   const qrTarget = p.siteUrl || siteOrigin();
   const picks = p.templatePicks.map(getSiteTemplate).filter((t) => t !== null);
