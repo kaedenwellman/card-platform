@@ -49,12 +49,12 @@
 .cc-l-monogram .cc-mono { position: absolute; right: -3cqw; top: -10cqw; font-family: var(--cc-fd); font-size: 62cqw; line-height: 1; color: var(--cc-accent); opacity: 0.22; }
 .cc-l-monogram .cc-contact { margin-top: 2.4cqw; }
 
-.cc-l-stripe .cc-stripes { position: absolute; left: 0; right: 0; bottom: 18%; display: flex; flex-direction: column; gap: 1cqw; }
+.cc-l-stripe .cc-stripes { position: absolute; left: 0; right: 0; bottom: 4cqw; display: flex; flex-direction: column; gap: 1cqw; }
 .cc-l-stripe .cc-stripes i { height: 2.6cqw; background: var(--cc-accent); }
 .cc-l-stripe .cc-stripes i:nth-child(2) { background: #a8432a; }
 .cc-l-stripe .cc-stripes i:nth-child(3) { background: #e0a83a; }
 .cc-l-stripe .cc-name { font-size: 8cqw; }
-.cc-l-stripe .cc-contact { position: relative; }
+.cc-l-stripe .cc-contact { position: relative; margin-bottom: 9cqw; }
 
 .cc-l-frame .cc-frame { position: absolute; inset: -3cqw; border: 0.4cqw solid var(--cc-accent); outline: 0.25cqw solid var(--cc-accent); outline-offset: -2cqw; }
 .cc-l-frame .cc-name { font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; font-size: 6.4cqw; }
@@ -84,7 +84,7 @@
 
 .cc-l-terminal .cc-prompt { font-size: 3cqw; color: var(--cc-sub); }
 .cc-l-terminal .cc-name { margin-top: 3cqw; color: var(--cc-accent); font-size: 7cqw; }
-.cc-l-terminal .cc-cursor { margin-left: 1cqw; animation: cc-blink 1s steps(1) infinite; }
+.cc-l-terminal .cc-cursor { margin-left: 1cqw; font-size: 0.6em; vertical-align: 0.15em; animation: cc-blink 1s steps(1) infinite; }
 .cc-l-terminal .cc-line { color: var(--cc-sub); }
 @keyframes cc-blink { 50% { opacity: 0; } }
 
