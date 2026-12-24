@@ -68,7 +68,7 @@ export function DomainPanel({
   const past = requests.filter((r) => r.status === "purchased" || r.status === "declined");
 
   return (
-    <section data-tour="domain" className="flex min-w-0 flex-col rounded-[24px] border border-line bg-white p-5">
+    <section data-tour="domain" className="flex min-w-0 flex-col rounded-[24px] border border-line bg-white p-5 lg:h-full lg:overflow-y-auto">
       <h2 className="font-serif text-2xl">Your domain</h2>
       <p className="mt-1 text-sm text-muted">
         Your site is at <b className="text-ink">{current ?? "a temporary address for now"}</b>.
@@ -147,7 +147,7 @@ export function DomainPanel({
         </div>
       )}
 
-      <div className="mt-4 min-h-0 flex-1">
+      <div className="mt-4 flex min-h-[200px] flex-1 flex-col">
         <p className="text-sm font-semibold">{query ? "Results" : "Ideas for you"}</p>
         {error && (
           <p className="mt-2 text-sm text-red-700" role="alert">
@@ -157,7 +157,7 @@ export function DomainPanel({
         {!results && searching && <p className="mt-2 text-sm text-muted">Checking what&apos;s available…</p>}
         {results && results.length === 0 && <p className="mt-2 text-sm text-muted">Nothing available for that. Try another name.</p>}
         {results && results.length > 0 && (
-          <ul className="mt-2 flex max-h-[460px] flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite">
+          <ul className="mt-2 flex max-h-[460px] min-h-0 flex-col gap-1.5 overflow-y-auto pr-1 lg:max-h-none lg:flex-1 lg:basis-0" aria-live="polite">
             {results.map((d) => {
               const requested = requests.some((r) => r.domain === d.domain && r.status === "requested");
               return (

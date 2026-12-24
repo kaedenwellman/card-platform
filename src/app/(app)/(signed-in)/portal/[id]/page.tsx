@@ -42,9 +42,13 @@ function Section({ id, eyebrow, title, intro, children }: { id: string; eyebrow:
   );
 }
 
-// One client project. Top: the site preview | domain | business card in 3D with materials.
-// Then comments & suggestions, status, the photo/video dropbox, and website styles.
-// Clients and admins see the same page; admins also get status and domain-approval controls.
+// One client project. The pipeline: Kaeden meets the client, builds a first draft, then the client
+// reviews it here and leaves feedback.
+// - Before a draft (no siteUrl): domain | business card, then "Pick a style you like" (clearly
+//   ideas, not their site), comments, files.
+// - Once a draft is shared: their site | comments side by side, then domain | card, files, styles.
+// The progress bar is always last. Clients and admins see the same page; admins also get status
+// and domain-approval controls and their own private files section.
 export default async function ProjectPage({ params }: PageProps<"/portal/[id]">) {
   const { id } = await params;
   const a = await accessibleProject(id);
@@ -74,8 +78,94 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
   };
   const qrTarget = p.siteUrl || siteOrigin();
   const picks = p.templatePicks.map(getSiteTemplate).filter((t) => t !== null);
-  const favorite = picks[0] ? { url: `/templates/${picks[0].id}`, name: picks[0].name } : null;
   const currentDomain = p.domain ?? hostOf(p.siteUrl);
+  const draftUrl = p.siteUrl;
+  const qr = await qrSvg(qrTarget);
+
+  // Domain (left third, stretched to the card's height) | business card (right two thirds)
+  const domainAndCard = (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <div className="relative min-w-0">
+        <div className="lg:absolute lg:inset-0">
+          <DomainPanel
+            projectId={p.id}
+            current={currentDomain}
+            allowance={DOMAIN_ALLOWANCE}
+            isAdmin={isAdmin}
+            requests={requests.map((r) => ({
+              id: r.id,
+              domain: r.domain,
+              price: r.price,
+              covered: r.covered,
+              clientPays: r.clientPays,
+              renewalPrice: r.renewalPrice,
+              status: r.status,
+              note: r.note,
+            }))}
+          />
+        </div>
+      </div>
+      <div className="min-w-0 lg:col-span-2">
+        <CardStudio projectId={p.id} initial={card} qrSvg={qr} domain={hostOf(qrTarget) ?? "your-site.com"} />
+      </div>
+    </div>
+  );
+
+  // Comments & suggestions. "compact" = the narrow column next to the site preview.
+  const comments = (compact: boolean) => (
+    <section id="messages" data-tour="messages" className={`flex min-w-0 scroll-mt-6 flex-col rounded-[24px] border border-line bg-white ${compact ? "p-5" : "p-6 sm:p-8"}`}>
+      <p className="bi-eyebrow">Talk to me</p>
+      <h2 className={`mt-2 font-serif ${compact ? "text-2xl" : "text-3xl"}`}>{compact ? "What should I change?" : "Comments & suggestions"}</h2>
+      <p className="mt-2 max-w-2xl text-muted">
+        {compact
+          ? "Look through your site and tell me anything you'd like different. Every message comes straight to me, and I answer every one."
+          : "Want something changed on your website or card? Put it here. Every message comes straight to me, and I answer every one."}
+      </p>
+      <div className={compact ? "mt-5 flex flex-1 flex-col gap-5" : "mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]"}>
+        <ol className={`flex flex-col gap-3 overflow-y-auto ${compact ? "max-h-[360px] min-h-[72px] lg:max-h-none lg:flex-1 lg:basis-0" : "max-h-[520px]"}`}>
+          {messages.length === 0 && <li className="text-muted">No messages yet.</li>}
+          {messages.map((m) => (
+            <li key={m.id} className={`max-w-[92%] rounded-2xl p-4 ${m.fromAdmin ? "self-start bg-paper" : "self-end border border-line bg-white"}`}>
+              <p className="text-xs text-muted">
+                {m.fromAdmin ? "Kaeden" : isAdmin ? p.clientName || p.clientEmail : "You"} · {when(m.createdAt)}
+                {m.kind === "concern" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-red-800">concern</span>}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
+            </li>
+          ))}
+        </ol>
+        <MessageForm projectId={p.id} isAdmin={isAdmin} />
+      </div>
+    </section>
+  );
+
+  // Website styles. Before a draft this is the "pick a style" step, dashed so it never reads as
+  // their actual site. After, it's a small record of where the design started.
+  const styles = (
+    <section id="styles" data-tour="styles" className={`scroll-mt-6 rounded-[24px] p-6 sm:p-8 ${draftUrl ? "bg-paper" : "border-2 border-dashed border-[#c9b8a3]"}`}>
+      <p className="bi-eyebrow">{draftUrl ? "Where we started" : "While I build your first draft"}</p>
+      <h2 className="mt-2 font-serif text-3xl">{draftUrl ? "Styles you liked" : "Pick a style you like"}</h2>
+      <p className="mt-2 max-w-2xl text-muted">
+        {draftUrl
+          ? "The looks you picked at the start, if you ever want to try a different direction."
+          : "Your website isn't built yet. Browse dozens of very different looks and heart the ones that feel like you. They're ideas for me to start from, not your site."}
+      </p>
+      {picks.length > 0 ? (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {picks.map((t) => (
+            <a key={t.id} href={`/templates/${t.id}`} target="_blank" rel="noopener" className="rounded-full border border-gold bg-white px-4 py-1.5 text-sm">
+              ♥ {t.name}
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-6 text-muted">{isAdmin ? "No picks yet." : "You haven't picked any yet."}</p>
+      )}
+      <Link href={`/portal/templates?project=${p.id}`} className="bi-btn mt-6">
+        {picks.length > 0 ? "See more styles" : "Browse website styles"}
+      </Link>
+    </section>
+  );
 
   return (
     <div className={`bi flex flex-col gap-12 ${templateFontVars}`}>
@@ -96,73 +186,22 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
         <PortalTour storageKey={`brandit-tour-v1-${isAdmin ? "admin" : "client"}`} isAdmin={isAdmin} />
       </header>
 
-      {/* Preview | domain | card */}
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <SitePreview url={p.siteUrl} label={currentDomain} fallback={favorite} />
-        <DomainPanel
-          projectId={p.id}
-          current={currentDomain}
-          allowance={DOMAIN_ALLOWANCE}
-          isAdmin={isAdmin}
-          requests={requests.map((r) => ({
-            id: r.id,
-            domain: r.domain,
-            price: r.price,
-            covered: r.covered,
-            clientPays: r.clientPays,
-            renewalPrice: r.renewalPrice,
-            status: r.status,
-            note: r.note,
-          }))}
-        />
-        <CardStudio projectId={p.id} initial={card} qrSvg={await qrSvg(qrTarget)} domain={hostOf(qrTarget) ?? "your-site.com"} />
-      </div>
-
-      {/* Comments & suggestions */}
-      <section id="messages" data-tour="messages" className="scroll-mt-6 rounded-[24px] border border-line bg-white p-6 sm:p-8">
-        <p className="bi-eyebrow">Talk to me</p>
-        <h2 className="mt-2 font-serif text-3xl">Comments & suggestions</h2>
-        <p className="mt-2 max-w-2xl text-muted">
-          Want something changed on your website or card? Put it here. Every message comes straight to me, and I answer every one.
-        </p>
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-          <ol className="flex max-h-[520px] flex-col gap-3 overflow-y-auto">
-            {messages.length === 0 && <li className="text-muted">No messages yet.</li>}
-            {messages.map((m) => (
-              <li key={m.id} className={`max-w-[92%] rounded-2xl p-4 ${m.fromAdmin ? "self-start bg-paper" : "self-end border border-line bg-white"}`}>
-                <p className="text-xs text-muted">
-                  {m.fromAdmin ? "Kaeden" : isAdmin ? p.clientName || p.clientEmail : "You"} · {when(m.createdAt)}
-                  {m.kind === "concern" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-red-800">concern</span>}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
-              </li>
-            ))}
-          </ol>
-          <MessageForm projectId={p.id} isAdmin={isAdmin} />
-        </div>
-      </section>
-
-      {/* Status */}
-      <section id="status" data-tour="status" className="scroll-mt-6 rounded-[24px] bg-paper p-6 sm:p-10">
-        <p className="bi-eyebrow">Where things stand</p>
-        <h2 className="mt-2 font-serif text-3xl">{stage.label}</h2>
-        <p className="mt-2 max-w-2xl text-lg text-muted">{p.statusNote || stage.blurb}</p>
-        <ol className="mt-8 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Progress">
-          {STAGES.map((s, i) => (
-            <li key={s.id} aria-current={i === stageIndex ? "step" : undefined}>
-              <div className={`h-2 rounded-full ${i <= stageIndex ? "bg-gold" : "bg-white"}`} />
-              <p className={`mt-2 text-xs sm:text-sm ${i === stageIndex ? "font-semibold text-ink" : "text-muted"}`}>{s.label}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 text-sm text-muted">Last updated {when(p.updatedAt)}</p>
-        {isAdmin && (
-          <div className="mt-8 rounded-2xl bg-white p-5 sm:p-6">
-            <p className="mb-4 font-semibold">Update status (admin)</p>
-            <StatusForm projectId={p.id} stage={p.stage} note={p.statusNote} siteUrl={p.siteUrl} vercelProject={p.vercelProject} />
+      {draftUrl ? (
+        <>
+          {/* Their site | feedback */}
+          <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+            <SitePreview url={draftUrl} label={currentDomain} />
+            {comments(true)}
           </div>
-        )}
-      </section>
+          {domainAndCard}
+        </>
+      ) : (
+        <>
+          {domainAndCard}
+          {styles}
+          {comments(false)}
+        </>
+      )}
 
       {/* Files */}
       <Section id="files" eyebrow="Dropbox" title="Photos, videos & files" intro="Send me anything you'd like on your site: photos of you, your family, your work, your space, short videos, or your logo. Straight from your phone is fine. Files I share with you show up here too.">
@@ -212,23 +251,29 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
         </section>
       )}
 
-      {/* Website styles */}
-      <Section id="styles" eyebrow="First things first" title="Website styles" intro="Browse dozens of very different looks and pick the ones that feel like you. We'll use your picks as the starting point.">
-        {picks.length > 0 ? (
-          <div className="mb-6 flex flex-wrap gap-2">
-            {picks.map((t) => (
-              <a key={t.id} href={`/templates/${t.id}`} target="_blank" rel="noopener" className="rounded-full border border-gold bg-white px-4 py-1.5 text-sm">
-                ♥ {t.name}
-              </a>
-            ))}
+      {draftUrl && styles}
+
+      {/* Status */}
+      <section id="status" data-tour="status" className="scroll-mt-6 rounded-[24px] bg-paper p-6 sm:p-10">
+        <p className="bi-eyebrow">Where things stand</p>
+        <h2 className="mt-2 font-serif text-3xl">{stage.label}</h2>
+        <p className="mt-2 max-w-2xl text-lg text-muted">{p.statusNote || stage.blurb}</p>
+        <ol className="mt-8 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Progress">
+          {STAGES.map((s, i) => (
+            <li key={s.id} aria-current={i === stageIndex ? "step" : undefined}>
+              <div className={`h-2 rounded-full ${i <= stageIndex ? "bg-gold" : "bg-white"}`} />
+              <p className={`mt-2 text-xs sm:text-sm ${i === stageIndex ? "font-semibold text-ink" : "text-muted"}`}>{s.label}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-sm text-muted">Last updated {when(p.updatedAt)}</p>
+        {isAdmin && (
+          <div className="mt-8 rounded-2xl bg-white p-5 sm:p-6">
+            <p className="mb-4 font-semibold">Update status (admin)</p>
+            <StatusForm projectId={p.id} stage={p.stage} note={p.statusNote} siteUrl={p.siteUrl} vercelProject={p.vercelProject} />
           </div>
-        ) : (
-          <p className="mb-6 text-muted">{isAdmin ? "No picks yet." : "You haven't picked any yet."}</p>
         )}
-        <Link href={`/portal/templates?project=${p.id}`} className="bi-btn">
-          Browse website styles
-        </Link>
-      </Section>
+      </section>
     </div>
   );
 }

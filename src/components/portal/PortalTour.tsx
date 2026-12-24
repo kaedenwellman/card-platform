@@ -9,27 +9,41 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 type Step = { target: string; title: string; body: string };
 
 const CLIENT_STEPS: Step[] = [
-  { target: "preview", title: "Your website", body: "This is your site, live. Switch between phone and desktop, and tap it to open the real thing on its current address." },
+  { target: "preview", title: "Your website", body: "Your site, live. Switch between phone and desktop, and tap it to open the real thing on its current address." },
+  { target: "messages", title: "Tell me what to change", body: "Anything you want changed on your site or card, write it here. It comes straight to me, and I answer every message." },
   { target: "domain", title: "Pick your domain", body: "Search for the web address you want. Each one shows its price. I cover up to $40 of the first year; you'll see right away if there's anything extra. Tap “I want this” and I'll confirm it with you." },
   { target: "card", title: "Your business card", body: "Here's your card in 3D. Drag to spin it, and use the arrows or the strip below to flip through every design. You can edit the wording too." },
   { target: "materials", title: "Card material", body: "Pick what your cards are printed on and how many you want. The prices update as you go. Hit “Save my card” and I'll see your choice." },
-  { target: "messages", title: "Comments & suggestions", body: "Anything you want changed on your site or card, write it here. It comes straight to me, and I answer every message." },
   { target: "status", title: "Where things stand", body: "This bar shows which step your project is on, with a note from me about what's happening right now." },
   { target: "files", title: "Photos & videos", body: "Drop in photos and videos you'd like on your site. Straight from your phone is fine." },
-  { target: "styles", title: "Website styles", body: "Browse dozens of looks and heart the ones you like. That's where we start your design." },
+  { target: "styles", title: "Website styles", body: "Browse dozens of looks and heart the ones you like. They show me your taste, so your site starts from looks you already love." },
 ];
 
-const ADMIN_STEPS: Step[] = [
-  ...CLIENT_STEPS.slice(0, 1),
-  { target: "domain", title: "Domain requests", body: "Client requests show here. “Approve & buy” buys the domain through Vercel (charged to your card) and connects it to the client's Vercel project set in the status form." },
-  ...CLIENT_STEPS.slice(2, 5),
-  { target: "status", title: "Status (admin)", body: "Set the stage, the note the client sees, the site link, and the Vercel project their site lives in. Saving emails the client." },
-  ...CLIENT_STEPS.slice(6),
-];
+const ADMIN_CHANGES: Record<string, Partial<Step>> = {
+  domain: { title: "Domain requests", body: "Client requests show here. “Approve & buy” buys the domain through Vercel (charged to your card) and connects it to the client's Vercel project set in the status form." },
+  status: { title: "Status (admin)", body: "Set the stage, the note the client sees, the site link, and the Vercel project their site lives in. Adding the site link switches their page to the draft-review layout. Saving emails the client." },
+};
+const ADMIN_STEPS: Step[] = CLIENT_STEPS.map((s) => ({ ...s, ...ADMIN_CHANGES[s.target] }));
+
+// The page layout changes once a draft exists, so the tour covers only the sections on screen,
+// in the order they appear.
+function stepsOnPage(all: Step[]): Step[] {
+  const found = all.flatMap((s) => {
+    const el = document.querySelector(`[data-tour="${s.target}"]`);
+    return el ? [{ s, el }] : [];
+  });
+  found.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  return found.map((x) => x.s);
+}
 
 export function PortalTour({ storageKey, isAdmin }: { storageKey: string; isAdmin: boolean }) {
-  const steps = isAdmin ? ADMIN_STEPS : CLIENT_STEPS;
+  const all = isAdmin ? ADMIN_STEPS : CLIENT_STEPS;
+  const [steps, setSteps] = useState<Step[]>([]);
   const [i, setI] = useState<number | null>(null);
+  const open = useCallback(() => {
+    setSteps(stepsOnPage(all));
+    setI(0);
+  }, [all]);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const next = useRef<HTMLButtonElement>(null);
 
@@ -39,10 +53,10 @@ export function PortalTour({ storageKey, isAdmin }: { storageKey: string; isAdmi
       seen = localStorage.getItem(storageKey) === "1";
     } catch {}
     if (!seen) {
-      const t = setTimeout(() => setI(0), 600);
+      const t = setTimeout(open, 600);
       return () => clearTimeout(t);
     }
-  }, [storageKey]);
+  }, [storageKey, open]);
 
   const close = useCallback(() => {
     setI(null);
@@ -87,7 +101,7 @@ export function PortalTour({ storageKey, isAdmin }: { storageKey: string; isAdmi
     };
   }, [i, measure, close, steps.length]);
 
-  const step = i !== null ? steps[i] : null;
+  const step = i !== null ? (steps[i] ?? null) : null;
   const pad = 8;
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
@@ -103,7 +117,7 @@ export function PortalTour({ storageKey, isAdmin }: { storageKey: string; isAdmi
 
   return (
     <>
-      <button type="button" onClick={() => setI(0)} className="rounded-full border border-line bg-white px-4 py-1.5 text-sm hover:border-gold">
+      <button type="button" onClick={open} className="rounded-full border border-line bg-white px-4 py-1.5 text-sm hover:border-gold">
         ? How this works
       </button>
       {step && (
