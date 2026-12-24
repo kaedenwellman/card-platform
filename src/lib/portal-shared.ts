@@ -47,3 +47,7 @@ export const fileType = (f: { type: string; name: string }) => (f.type && FILE_E
 export const INLINE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"];
 export const isImage = (t: string) => t.startsWith("image/") && INLINE_TYPES.includes(t);
 export const isVideo = (t: string) => t.startsWith("video/");
+
+// Images Kaeden can upload as a custom card design (they render on the 3D card).
+export const CARD_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const CUSTOM_PREFIX = "custom:";

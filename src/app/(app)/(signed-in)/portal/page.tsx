@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -79,9 +79,17 @@ async function AdminHub({ projects, firstName }: { projects: Project[]; firstNam
   const [messages, requests, uploads, mine, fileRows] = await Promise.all([
     db().select().from(projectMessages).where(inArray(projectMessages.projectId, ids.length ? ids : none)).orderBy(desc(projectMessages.createdAt)).limit(200),
     db().select().from(domainRequests).where(inArray(domainRequests.projectId, ids.length ? ids : none)).orderBy(desc(domainRequests.createdAt)),
-    db().select().from(projectFiles).where(eq(projectFiles.fromAdmin, false)).orderBy(desc(projectFiles.createdAt)).limit(12),
+    db()
+      .select()
+      .from(projectFiles)
+      .where(and(eq(projectFiles.fromAdmin, false), eq(projectFiles.purpose, "dropbox")))
+      .orderBy(desc(projectFiles.createdAt))
+      .limit(12),
     db().select().from(adminFiles).orderBy(desc(adminFiles.createdAt)).limit(60),
-    db().select({ projectId: projectFiles.projectId }).from(projectFiles).where(inArray(projectFiles.projectId, ids.length ? ids : none)),
+    db()
+      .select({ projectId: projectFiles.projectId })
+      .from(projectFiles)
+      .where(and(inArray(projectFiles.projectId, ids.length ? ids : none), eq(projectFiles.purpose, "dropbox"))),
   ]);
   const byId = new Map(projects.map((p) => [p.id, p]));
   const project = (id: string | null) => (id ? byId.get(id) : undefined);
@@ -144,6 +152,7 @@ async function AdminHub({ projects, firstName }: { projects: Project[]; firstNam
                   <p className="text-sm text-muted">
                     {p ? nameOf(p) : "Client"} · {when(m.createdAt)}
                     {m.kind === "concern" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-red-800">concern</span>}
+                    {m.kind === "card" && <span className="ml-2 rounded-full bg-[#fbf1ea] px-2 py-0.5 text-gold">card idea</span>}
                   </p>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{m.body}</p>
                   <Link href={`/portal/${m.projectId}#messages`} className="mt-2 inline-block text-sm text-gold underline underline-offset-4">
@@ -190,7 +199,7 @@ async function AdminHub({ projects, firstName }: { projects: Project[]; firstNam
                       <p className="text-muted">No site link yet</p>
                     )}
                     <p className="truncate text-muted">
-                      {card ? `${getConcept(card.design).name} · ${getMaterial(card.material).name}${card.quantity ? ` · ${card.quantity}` : ""}` : "No card saved"}
+                      {card ? `${card.designName ?? getConcept(card.design).name} · ${getMaterial(card.material).name}${card.quantity ? ` · ${card.quantity}` : ""}` : "No card saved"}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-xs">
@@ -231,6 +240,7 @@ async function AdminHub({ projects, firstName }: { projects: Project[]; firstNam
                     <p className="text-xs text-muted">
                       {m.fromAdmin ? "You" : "Client"} → {p ? nameOf(p) : "?"} · {when(m.createdAt)}
                       {m.kind === "concern" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-red-800">concern</span>}
+                      {m.kind === "card" && <span className="ml-2 rounded-full bg-[#fbf1ea] px-2 py-0.5 text-gold">card idea</span>}
                     </p>
                     <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-[15px]">{m.body}</p>
                     <Link href={`/portal/${m.projectId}#messages`} className="text-xs text-gold underline underline-offset-4">

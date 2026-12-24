@@ -3,19 +3,38 @@
 import { useState, useTransition } from "react";
 import { Card3D } from "@/components/landing/Card3D";
 import "@/components/landing/looks.css";
-import { CARD_CONCEPTS, CORNERS, type Corners } from "@/lib/card-concepts";
+import { CARD_CONCEPTS, CORNERS, type CardConcept as Concept, type Corners } from "@/lib/card-concepts";
 import { MATERIALS, QUANTITIES, getMaterial, money, type Quantity } from "@/lib/card-materials";
 import { saveCardDesign } from "@/lib/portal-actions";
 import { CardConcept, type CardFace } from "./CardConcept";
+import { AddCustomCardForm, CardIdeaForm, CustomCardFace, RemoveCustomCardButton, type CustomDesign } from "./CustomCard";
 import { btn, field } from "./forms";
 
 export type CardChoice = { design: string; name: string; line: string; phone: string; email: string; material: string; quantity: Quantity; corners: Corners };
 
+// One entry in the design picker: a design Kaeden made for this client, or a built-in concept.
+type Design = { id: string; name: string; vibe: string; custom?: CustomDesign; concept?: Concept };
+
 // The business card box: one wide panel. Left: the card in 3D, the design cycler, corners and
 // wording. Right: how many cards and what they're printed on, with example prices, and Save.
 // When the box is wide enough the two halves sit side by side and line up (container query),
-// otherwise they stack.
-export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: string; initial: CardChoice; qrSvg: string; domain: string }) {
+// otherwise they stack. Underneath: clients can ask for a custom card; Kaeden can upload one.
+// Designs Kaeden made ("Made for you") come first in the picker.
+export function CardStudio({
+  projectId,
+  initial,
+  qrSvg,
+  domain,
+  custom,
+  isAdmin,
+}: {
+  projectId: string;
+  initial: CardChoice;
+  qrSvg: string;
+  domain: string;
+  custom: CustomDesign[];
+  isAdmin: boolean;
+}) {
   const [c, setC] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [saving, start] = useTransition();
@@ -24,17 +43,23 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
     setC((x) => ({ ...x, ...patch }));
     setNote(null);
   };
-  const idx = Math.max(0, CARD_CONCEPTS.findIndex((x) => x.id === c.design));
-  const concept = CARD_CONCEPTS[idx];
-  const go = (d: number) => set({ design: CARD_CONCEPTS[(idx + d + CARD_CONCEPTS.length) % CARD_CONCEPTS.length].id });
+  const designs: Design[] = [
+    ...custom.map((x) => ({ id: `custom:${x.id}`, name: x.name, vibe: "Made for you by Kaeden", custom: x })),
+    ...CARD_CONCEPTS.map((k) => ({ id: k.id, name: k.name, vibe: k.vibe, concept: k })),
+  ];
+  const idx = Math.max(0, designs.findIndex((x) => x.id === c.design));
+  const current = designs[idx];
+  const go = (d: number) => set({ design: designs[(idx + d + designs.length) % designs.length].id });
   const face: CardFace = { name: c.name, line: c.line, phone: c.phone, email: c.email, qrSvg, domain };
   const material = getMaterial(c.material);
   const price = material.prices[c.quantity];
-  const wrap = (side: "front" | "back") => (
-    <div>
-      <CardConcept concept={concept} face={face} side={side} finish={material.finish} corners={c.corners} />
-    </div>
-  );
+  const render = (d: Design, side: "front" | "back", finish?: typeof material.finish) =>
+    d.custom ? (
+      <CustomCardFace src={side === "front" ? d.custom.front : d.custom.back} label={`${d.name} business card, ${side}`} corners={c.corners} finish={finish} qrSvg={qrSvg} domain={domain} />
+    ) : (
+      <CardConcept concept={d.concept!} face={face} side={side} finish={finish} corners={c.corners} />
+    );
+  const wrap = (side: "front" | "back") => <div>{render(current, side, material.finish)}</div>;
 
   const save = () =>
     start(async () => {
@@ -50,20 +75,21 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-serif text-2xl">Your business card</h2>
             <span className="text-sm text-muted">
-              {idx + 1} / {CARD_CONCEPTS.length}
+              {idx + 1} / {designs.length}
             </span>
           </div>
           <p className="mt-1 text-sm text-muted">Drag the card to spin it. Tap the arrows to try other designs.</p>
           <div className="mt-2">
-            <Card3D front={wrap("front")} back={wrap("back")} label={`${concept.name} card for ${c.name || "you"}, front and back`} />
+            <Card3D front={wrap("front")} back={wrap("back")} label={`${current.name} card for ${c.name || "you"}, front and back`} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => go(-1)} aria-label="Previous design" className="size-11 shrink-0 rounded-full border border-line bg-white text-xl hover:border-gold">
               ‹
             </button>
             <div className="min-w-0 text-center">
-              <p className="font-serif text-lg leading-tight">{concept.name}</p>
-              <p className="text-sm text-muted">{concept.vibe}</p>
+              <p className="font-serif text-lg leading-tight">{current.name}</p>
+              <p className={`text-sm ${current.custom ? "font-semibold text-gold" : "text-muted"}`}>{current.vibe}</p>
+              {isAdmin && current.custom && <RemoveCustomCardButton projectId={projectId} cardId={current.custom.id} onRemoved={() => set({ design: CARD_CONCEPTS[0].id })} />}
             </div>
             <button type="button" onClick={() => go(1)} aria-label="Next design" className="size-11 shrink-0 rounded-full border border-line bg-white text-xl hover:border-gold">
               ›
@@ -86,27 +112,30 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
             ))}
           </div>
           <div className="mt-4 flex snap-x gap-2 overflow-x-auto pb-2" role="listbox" aria-label="All card designs">
-            {CARD_CONCEPTS.map((x) => (
+            {designs.map((x) => (
               <button
                 key={x.id}
                 type="button"
                 role="option"
-                aria-selected={x.id === concept.id}
-                aria-label={x.name}
+                aria-selected={x.id === current.id}
+                aria-label={x.custom ? `${x.name} (made for you)` : x.name}
                 title={x.name}
                 onClick={() => set({ design: x.id })}
-                className={`flex w-[92px] shrink-0 snap-start items-center justify-center rounded-lg p-1 ${x.id === concept.id ? "bg-white ring-2 ring-gold" : "hover:bg-white"}`}
+                className={`relative flex w-[92px] shrink-0 snap-start items-center justify-center rounded-lg p-1 ${x.id === current.id ? "bg-white ring-2 ring-gold" : "hover:bg-white"}`}
               >
-                <div style={{ width: 84 }}>
-                  <CardConcept concept={x} face={face} side="front" corners={c.corners} />
-                </div>
+                <div style={{ width: 84 }}>{render(x, "front")}</div>
+                {x.custom && <span className="absolute left-2 top-2 rounded-full bg-gold px-1.5 text-[10px] font-semibold leading-4 text-white">For you</span>}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => setEditing((e) => !e)} aria-expanded={editing} className="mt-3 text-sm text-gold underline underline-offset-4">
-            {editing ? "Done editing wording" : "Edit the wording on the card"}
-          </button>
-          {editing && (
+          {current.custom ? (
+            <p className="mt-3 text-sm text-muted">The wording on this design is part of the artwork. Tell me in the comments if anything should change.</p>
+          ) : (
+            <button type="button" onClick={() => setEditing((e) => !e)} aria-expanded={editing} className="mt-3 text-sm text-gold underline underline-offset-4">
+              {editing ? "Done editing wording" : "Edit the wording on the card"}
+            </button>
+          )}
+          {editing && !current.custom && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {(
                 [
@@ -191,6 +220,9 @@ export function CardStudio({ projectId, initial, qrSvg, domain }: { projectId: s
             )}
           </div>
         </div>
+      </div>
+      <div data-tour="card-idea" className="mt-5 border-t border-line pt-4">
+        {isAdmin ? <AddCustomCardForm projectId={projectId} onAdded={(id) => set({ design: `custom:${id}` })} /> : <CardIdeaForm projectId={projectId} />}
       </div>
     </section>
   );

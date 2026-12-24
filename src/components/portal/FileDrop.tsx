@@ -1,10 +1,10 @@
 "use client";
 
-import { uploadPresigned } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { recordAdminUploads, recordUploads } from "@/lib/portal-actions";
-import { FILE_EXT, MAX_PORTAL_FILE_BYTES, fileType } from "@/lib/portal-shared";
+import { FILE_EXT } from "@/lib/portal-shared";
+import { uploadFile, type Uploaded } from "./upload";
 
 // Where an upload goes: a client's shared dropbox, or one of Kaeden's own spaces (private files,
 // optionally tagged to a client, or a client's site image library).
@@ -26,22 +26,11 @@ export function FileDrop({ target, label, hint }: { target: DropTarget; label?: 
     if (!files.length || blocked) return;
     setError(null);
     setDone(null);
-    const ok: { pathname: string; fileName: string; contentType: string; size: number }[] = [];
+    const ok: Uploaded[] = [];
+    const folder = target.kind === "project" ? `portal/${target.projectId}` : target.projectId ? `admin/${target.projectId}` : "admin";
     try {
       for (const [i, f] of files.entries()) {
-        const type = fileType(f);
-        if (!FILE_EXT[type]) throw new Error(`${f.name}: that file type isn't supported. Use photos, videos, PDF, SVG, ZIP, Word, Excel, PowerPoint, AI or text.`);
-        if (f.size > MAX_PORTAL_FILE_BYTES) throw new Error(`${f.name} is over 500 MB.`);
-        const folder = target.kind === "project" ? `portal/${target.projectId}` : target.projectId ? `admin/${target.projectId}` : "admin";
-        const pathname = `${folder}/${crypto.randomUUID()}.${FILE_EXT[type]}`;
-        await uploadPresigned(pathname, f, {
-          access: "private",
-          handleUploadUrl: "/api/upload",
-          contentType: type,
-          multipart: f.size > 20 * 1024 * 1024,
-          onUploadProgress: ({ percentage }) => setBusy(`Uploading ${i + 1} of ${files.length}: ${Math.round(percentage)}%`),
-        });
-        ok.push({ pathname, fileName: f.name, contentType: type, size: f.size });
+        ok.push(await uploadFile(folder, f, { onProgress: (pct) => setBusy(`Uploading ${i + 1} of ${files.length}: ${Math.round(pct)}%`) }));
       }
     } catch (e) {
       setError((e as Error).message || "Upload failed. Try again.");

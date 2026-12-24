@@ -14,6 +14,7 @@ const CLIENT_STEPS: Step[] = [
   { target: "domain", title: "Pick your domain", body: "Search for the web address you want. Each one shows its price. I cover up to $40 of the first year; you'll see right away if there's anything extra. Tap “I want this” and I'll confirm it with you." },
   { target: "card", title: "Your business card", body: "Here's your card in 3D. Drag to spin it, and use the arrows or the strip below to flip through every design. You can edit the wording too." },
   { target: "materials", title: "Card material", body: "Pick what your cards are printed on and how many you want. The prices update as you go. Hit “Save my card” and I'll see your choice." },
+  { target: "card-idea", title: "Your own card idea", body: "Want something that isn't in the list, like a fish on the front? Describe it here and add a photo or sketch. I'll design it, and it shows up first in your designs." },
   { target: "status", title: "Where things stand", body: "This bar shows which step your project is on, with a note from me about what's happening right now." },
   { target: "files", title: "Photos & videos", body: "Drop in photos and videos you'd like on your site. Straight from your phone is fine." },
   { target: "styles", title: "Website styles", body: "Browse dozens of looks and heart the ones you like. They show me your taste, so your site starts from looks you already love." },
@@ -21,6 +22,7 @@ const CLIENT_STEPS: Step[] = [
 
 const ADMIN_CHANGES: Record<string, Partial<Step>> = {
   domain: { title: "Domain requests", body: "Client requests show here. “Approve & buy” buys the domain through Vercel (charged to your card) and connects it to the client's Vercel project set in the status form." },
+  "card-idea": { title: "Add a card you designed", body: "Made them a card already, maybe from your first call? Upload the front (and back) here. It shows up first in their picker as “Made for you”, and they get an email." },
   status: { title: "Status (admin)", body: "Set the stage, the note the client sees, the site link, and the Vercel project their site lives in. Adding the site link switches their page to the draft-review layout. Saving emails the client." },
 };
 const ADMIN_STEPS: Step[] = CLIENT_STEPS.map((s) => ({ ...s, ...ADMIN_CHANGES[s.target] }));

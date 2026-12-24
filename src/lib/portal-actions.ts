@@ -1,16 +1,16 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { adminFiles, clientProjects, domainRequests, projectFiles, projectMessages } from "@/db/schema";
-import { CORNERS, conceptIds } from "./card-concepts";
+import { adminFiles, clientProjects, customCards, domainRequests, projectFiles, projectMessages } from "@/db/schema";
+import { CORNERS, conceptIds, getConcept } from "./card-concepts";
 import { QUANTITIES, materialIds } from "./card-materials";
 import { attachDomain, buyDomain, candidates, isDomain, purchaseSetup, searchDomains, split, type DomainResult } from "./domains";
 import { adminEmails, notifyPortal } from "./email";
 import { accessibleProject, portalViewer } from "./portal";
-import { MAX_PORTAL_FILE_BYTES, PORTAL_FILE_TYPES, STAGES, stageIds } from "./portal-shared";
+import { CARD_IMAGE_TYPES, CUSTOM_PREFIX, MAX_PORTAL_FILE_BYTES, PORTAL_FILE_TYPES, STAGES, stageIds } from "./portal-shared";
 import { SITE_TEMPLATES } from "./site-templates";
 
 export type PortalState = { ok: boolean; error?: string; id?: string } | null;
@@ -181,7 +181,7 @@ export async function saveTemplatePicks(projectId: string, picks: string[]): Pro
 }
 
 const CardChoice = z.object({
-  design: z.enum(conceptIds),
+  design: z.string().max(80), // a concept id, or "custom:<id>" for a design Kaeden made for this project
   name: z.string().trim().max(60),
   line: z.string().trim().max(80),
   phone: z.string().trim().max(40),
@@ -196,16 +196,115 @@ export async function saveCardDesign(projectId: string, choice: z.input<typeof C
   if (!a) return fail("You can't change this project.");
   const parsed = CardChoice.safeParse(choice);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  await db().update(clientProjects).set({ cardDesign: parsed.data, updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
+  let designName: string;
+  if (parsed.data.design.startsWith(CUSTOM_PREFIX)) {
+    const cid = parsed.data.design.slice(CUSTOM_PREFIX.length);
+    const ok = z.uuid().safeParse(cid).success;
+    const [cc] = ok ? await db().select().from(customCards).where(and(eq(customCards.id, cid), eq(customCards.projectId, projectId))).limit(1) : [];
+    if (!cc) return fail("That design isn't available anymore. Pick another one.");
+    designName = cc.name;
+  } else if ((conceptIds as readonly string[]).includes(parsed.data.design)) {
+    designName = getConcept(parsed.data.design).name;
+  } else {
+    return fail("Pick a design.");
+  }
+  await db()
+    .update(clientProjects)
+    .set({ cardDesign: { ...parsed.data, designName }, updatedAt: new Date() })
+    .where(eq(clientProjects.id, projectId));
   if (!a.isAdmin) {
     const who = a.project.businessName || a.project.clientName || a.project.clientEmail;
     const d = parsed.data;
     await notifyPortal(
       adminEmails(),
-      { heading: `${who} saved a business card`, lines: [`Design: ${d.design}, ${d.corners} corners`, `Material: ${d.material}, ${d.quantity} cards`], path: projectPath(projectId), linkLabel: "See it" },
+      { heading: `${who} saved a business card`, lines: [`Design: ${designName}, ${d.corners} corners`, `Material: ${d.material}, ${d.quantity} cards`], path: projectPath(projectId), linkLabel: "See it" },
       a.email,
     );
   }
+  revalidatePath(projectPath(projectId));
+  return { ok: true };
+}
+
+// ---------- Custom cards: a client's card idea, and designs Kaeden made for them ----------
+
+const checkFiles = (projectId: string, files: z.infer<typeof NewFile>[], types: readonly string[]) => {
+  for (const f of files) {
+    if (f.projectId !== projectId || !f.pathname.startsWith(`portal/${projectId}/`) || f.pathname.includes("..")) return "Invalid upload.";
+    if (!types.includes(f.contentType)) return `${f.fileName}: that file type isn't supported here.`;
+  }
+  return null;
+};
+
+// Client: "can you make a card with a fish on it?" Optional photos or sketches go into their
+// dropbox; the idea itself is a "card" message, so it lands in the thread, the hub and Kaeden's email.
+export async function sendCardIdea(projectId: string, body: string, input: z.input<typeof NewFile>[] = []): Promise<PortalState> {
+  const a = await accessibleProject(projectId);
+  if (!a) return fail("You can't post on this project.");
+  const text = z.string().trim().min(1, "Describe the card you'd like first.").max(2000, "Keep it under 2,000 characters.").safeParse(body);
+  if (!text.success) return fail(firstIssue(text.error));
+  const files = z.array(NewFile).max(5, "Attach up to 5 files.").safeParse(input);
+  if (!files.success) return fail(firstIssue(files.error));
+  const bad = checkFiles(projectId, files.data, PORTAL_FILE_TYPES);
+  if (bad) return fail(bad);
+  if (files.data.length) {
+    await db()
+      .insert(projectFiles)
+      .values(files.data.map((f) => ({ projectId, uploadedBy: a.user.id, fromAdmin: a.isAdmin, pathname: f.pathname, fileName: f.fileName, contentType: f.contentType, size: f.size })));
+  }
+  const attached = files.data.length ? `\n\nAttached: ${files.data.map((f) => f.fileName).join(", ")}` : "";
+  await db().insert(projectMessages).values({ projectId, authorId: a.user.id, fromAdmin: a.isAdmin, kind: "card", body: text.data + attached });
+  await db().update(clientProjects).set({ updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
+  const who = a.project.businessName || a.project.clientName || a.project.clientEmail;
+  if (a.isAdmin) {
+    await notifyPortal(a.project.clientEmail, { heading: "Kaeden noted a card idea", lines: [text.data], path: projectPath(projectId), linkLabel: "See it" });
+  } else {
+    await notifyPortal(adminEmails(), { heading: `Card idea from ${who}`, lines: [text.data + attached], path: projectPath(projectId), linkLabel: "Open project" }, a.email);
+  }
+  revalidatePath(projectPath(projectId));
+  return { ok: true };
+}
+
+// Admin: add a card design made for this client (front image, optional back).
+export async function addCustomCard(projectId: string, name: string, front: z.input<typeof NewFile>, back: z.input<typeof NewFile> | null): Promise<PortalState> {
+  const a = await accessibleProject(projectId);
+  if (!a?.isAdmin) return fail("Only Kaeden can add card designs.");
+  const label = z.string().trim().min(1, "Give the design a name.").max(60, "Keep the name under 60 characters.").safeParse(name);
+  if (!label.success) return fail(firstIssue(label.error));
+  const files = z.array(NewFile).min(1).max(2).safeParse(back ? [front, back] : [front]);
+  if (!files.success) return fail("Those images couldn't be saved.");
+  const bad = checkFiles(projectId, files.data, CARD_IMAGE_TYPES);
+  if (bad) return fail(bad + " Use a JPG, PNG or WebP image.");
+  const rows = await db()
+    .insert(projectFiles)
+    .values(files.data.map((f) => ({ projectId, uploadedBy: a.user.id, fromAdmin: true, purpose: "card" as const, pathname: f.pathname, fileName: f.fileName, contentType: f.contentType, size: f.size })))
+    .returning({ id: projectFiles.id });
+  const [card] = await db()
+    .insert(customCards)
+    .values({ projectId, name: label.data, frontFileId: rows[0].id, backFileId: rows[1]?.id ?? null })
+    .returning({ id: customCards.id });
+  await db().update(clientProjects).set({ updatedAt: new Date() }).where(eq(clientProjects.id, projectId));
+  await notifyPortal(a.project.clientEmail, {
+    heading: "Kaeden made a business card design for you",
+    lines: [`“${label.data}” is now the first design in your card picker. Spin it, pick your paper, and save it if you like it.`],
+    path: projectPath(projectId),
+    linkLabel: "See your card",
+  });
+  revalidatePath(projectPath(projectId));
+  return { ok: true, id: card.id };
+}
+
+export async function deleteCustomCard(projectId: string, cardId: string): Promise<PortalState> {
+  const a = await accessibleProject(projectId);
+  if (!a?.isAdmin) return fail("Only Kaeden can remove card designs.");
+  if (!z.uuid().safeParse(cardId).success) return fail("That design is already gone.");
+  const [cc] = await db().select().from(customCards).where(and(eq(customCards.id, cardId), eq(customCards.projectId, projectId))).limit(1);
+  if (!cc) return fail("That design is already gone.");
+  const ids = [cc.frontFileId, cc.backFileId].filter((x): x is string => !!x);
+  const files = await db().select().from(projectFiles).where(and(eq(projectFiles.projectId, projectId), inArray(projectFiles.id, ids)));
+  await db().delete(customCards).where(eq(customCards.id, cardId));
+  await db().delete(projectFiles).where(and(eq(projectFiles.projectId, projectId), inArray(projectFiles.id, ids)));
+  const { del } = await import("@vercel/blob");
+  await Promise.all(files.map((f) => del(f.pathname).catch((err) => console.error("Blob delete failed", err))));
   revalidatePath(projectPath(projectId));
   return { ok: true };
 }

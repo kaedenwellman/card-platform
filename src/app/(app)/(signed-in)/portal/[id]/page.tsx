@@ -1,8 +1,8 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { adminFiles, domainRequests, projectFiles, projectMessages } from "@/db/schema";
+import { adminFiles, customCards, domainRequests, projectFiles, projectMessages } from "@/db/schema";
 import { CardStudio, type CardChoice } from "@/components/portal/CardStudio";
 import { DomainPanel } from "@/components/portal/DomainPanel";
 import { FileDrop } from "@/components/portal/FileDrop";
@@ -55,19 +55,27 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
   if (!a) notFound();
   const { project: p, isAdmin } = a;
 
-  const [files, messages, requests, mine] = await Promise.all([
-    db().select().from(projectFiles).where(eq(projectFiles.projectId, id)).orderBy(desc(projectFiles.createdAt)),
+  const [files, messages, requests, mine, customs] = await Promise.all([
+    db()
+      .select()
+      .from(projectFiles)
+      .where(and(eq(projectFiles.projectId, id), eq(projectFiles.purpose, "dropbox")))
+      .orderBy(desc(projectFiles.createdAt)),
     db().select().from(projectMessages).where(eq(projectMessages.projectId, id)).orderBy(asc(projectMessages.createdAt)),
     db().select().from(domainRequests).where(eq(domainRequests.projectId, id)).orderBy(desc(domainRequests.createdAt)),
     isAdmin ? db().select().from(adminFiles).where(eq(adminFiles.projectId, id)).orderBy(desc(adminFiles.createdAt)) : Promise.resolve([]),
+    db().select().from(customCards).where(eq(customCards.projectId, id)).orderBy(desc(customCards.createdAt)),
   ]);
+  // Designs Kaeden made for this client, newest first; their images are served by the file route.
+  const custom = customs.map((x) => ({ id: x.id, name: x.name, front: `/api/portal/file/${x.frontFileId}`, back: x.backFileId ? `/api/portal/file/${x.backFileId}` : null }));
+  const designIds = [...custom.map((x) => `custom:${x.id}`), ...conceptIds];
   const stageIndex = STAGES.findIndex((s) => s.id === p.stage);
   const stage = STAGES[stageIndex];
   const title = p.businessName || p.clientName || "Your project";
 
   const saved = p.cardDesign;
   const card: CardChoice = {
-    design: saved && conceptIds.includes(saved.design) ? saved.design : conceptIds[0],
+    design: saved && designIds.includes(saved.design) ? saved.design : (designIds[0] ?? conceptIds[0]),
     name: saved?.name ?? p.clientName,
     line: saved?.line ?? p.businessName,
     phone: saved?.phone ?? "",
@@ -106,7 +114,7 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
         </div>
       </div>
       <div className="min-w-0 lg:col-span-2">
-        <CardStudio projectId={p.id} initial={card} qrSvg={qr} domain={hostOf(qrTarget) ?? "your-site.com"} />
+        <CardStudio projectId={p.id} initial={card} qrSvg={qr} domain={hostOf(qrTarget) ?? "your-site.com"} custom={custom} isAdmin={isAdmin} />
       </div>
     </div>
   );
@@ -129,6 +137,7 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
               <p className="text-xs text-muted">
                 {m.fromAdmin ? "Kaeden" : isAdmin ? p.clientName || p.clientEmail : "You"} · {when(m.createdAt)}
                 {m.kind === "concern" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-red-800">concern</span>}
+                {m.kind === "card" && <span className="ml-2 rounded-full bg-[#fbf1ea] px-2 py-0.5 text-gold">card idea</span>}
               </p>
               <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
             </li>

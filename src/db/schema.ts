@@ -242,7 +242,8 @@ export const clientProjects = pgTable(
     // The client's saved business card: a concept design (src/lib/card-concepts.ts), their wording,
     // and the material and quantity they'd like (src/lib/card-materials.ts).
     cardDesign: jsonb("card_design").$type<{
-      design: string;
+      design: string; // a concept id, or "custom:<custom_cards.id>"
+      designName?: string; // display name at save time (custom designs have no concept entry)
       palette?: string;
       name: string;
       line: string;
@@ -260,6 +261,9 @@ export const clientProjects = pgTable(
   (t) => [index("client_projects_email_idx").on(t.clientEmail)],
 );
 
+// "dropbox": shown in the project's dropbox. "card": the image of a custom card design (see custom_cards).
+export const filePurpose = pgEnum("file_purpose", ["dropbox", "card"]);
+
 export const projectFiles = pgTable(
   "project_files",
   {
@@ -273,12 +277,14 @@ export const projectFiles = pgTable(
     contentType: text("content_type").notNull(),
     size: integer("size").notNull(),
     fromAdmin: boolean("from_admin").notNull().default(false), // Kaeden shared it with the client
+    purpose: filePurpose("purpose").notNull().default("dropbox"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("project_files_project_idx").on(t.projectId, t.createdAt)],
 );
 
-export const messageKind = pgEnum("message_kind", ["comment", "concern", "update"]);
+// "card": a client asking for a custom business card design ("a fish on the front").
+export const messageKind = pgEnum("message_kind", ["comment", "concern", "update", "card"]);
 
 export const projectMessages = pgTable(
   "project_messages",
@@ -338,4 +344,24 @@ export const adminFiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("admin_files_project_idx").on(t.projectId, t.createdAt), index("admin_files_kind_idx").on(t.kind, t.createdAt)],
+);
+
+// Business card designs Kaeden made for one client (from a call, or a client's card idea). They
+// show first in that client's design cycler as "Made for you"; picking one saves
+// card_design.design = "custom:<id>". Images live in project_files with purpose "card".
+export const customCards = pgTable(
+  "custom_cards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => clientProjects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    frontFileId: uuid("front_file_id")
+      .notNull()
+      .references(() => projectFiles.id, { onDelete: "cascade" }),
+    backFileId: uuid("back_file_id").references(() => projectFiles.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("custom_cards_project_idx").on(t.projectId, t.createdAt)],
 );
