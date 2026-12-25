@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { Card3D } from "@/components/landing/Card3D";
 import "@/components/landing/looks.css";
 import { CARD_CONCEPTS, CORNERS, type CardConcept as Concept, type Corners } from "@/lib/card-concepts";
@@ -20,8 +20,8 @@ type Design = { id: string; name: string; vibe: string; custom?: CustomDesign; c
 // wording. Right: how many cards and what they're printed on, with example prices, and Save.
 // When the box is wide enough the two halves sit side by side and line up (container query),
 // otherwise they stack. Underneath: clients can ask for a custom card; Kaeden can upload one.
-// Designs Kaeden made ("Made for you") come first in the picker. Until the project is Live, every
-// card preview carries a grey "Not yet live" band (notLive).
+// Designs Kaeden made ("Made for you") come first in the picker. Until the project is Live (notLive)
+// the whole box sits under a grey "Not yet live" cover.
 export function CardStudio({
   projectId,
   initial,
@@ -63,13 +63,7 @@ export function CardStudio({
     ) : (
       <CardConcept concept={d.concept!} face={face} side={side} finish={finish} corners={c.corners} />
     );
-  const withBanner = (card: ReactNode) => (
-    <div className="relative @container">
-      {card}
-      {notLive && <NotLiveBanner corners={c.corners} />}
-    </div>
-  );
-  const wrap = (side: "front" | "back") => withBanner(render(current, side, material.finish));
+  const wrap = (side: "front" | "back") => <div>{render(current, side, material.finish)}</div>;
 
   const save = () =>
     start(async () => {
@@ -78,7 +72,10 @@ export function CardStudio({
     });
 
   return (
-    <section className="@container min-w-0 rounded-[24px] bg-paper p-5">
+    <section className="relative @container min-w-0 rounded-[24px] bg-paper p-5">
+      {/* Until the project is Live the whole box is greyed out under a "Not yet live" cover.
+          Clients can't use it then (inert); Kaeden still can. */}
+      <div inert={notLive && !isAdmin} className={notLive ? "opacity-45 grayscale select-none" : undefined}>
       <div className="grid gap-6 @min-[580px]:grid-cols-2">
         {/* Left: 3D card + designs */}
         <div data-tour="card" className="min-w-0">
@@ -88,11 +85,9 @@ export function CardStudio({
               {idx + 1} / {designs.length}
             </span>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            Drag the card to spin it. Tap the arrows to try other designs.{notLive && " The grey banner comes off when your site goes live."}
-          </p>
+          <p className="mt-1 text-sm text-muted">Drag the card to spin it. Tap the arrows to try other designs.</p>
           <div className="mt-2">
-            <Card3D front={wrap("front")} back={wrap("back")} label={`${current.name} card for ${c.name || "you"}, front and back${notLive ? ", not yet live" : ""}`} />
+            <Card3D front={wrap("front")} back={wrap("back")} label={`${current.name} card for ${c.name || "you"}, front and back`} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => go(-1)} aria-label="Previous design" className="size-11 shrink-0 rounded-full border border-line bg-white text-xl hover:border-gold">
@@ -135,7 +130,7 @@ export function CardStudio({
                 onClick={() => set({ design: x.id })}
                 className={`relative flex w-[92px] shrink-0 snap-start items-center justify-center rounded-lg p-1 ${x.id === current.id ? "bg-white ring-2 ring-gold" : "hover:bg-white"}`}
               >
-                <div style={{ width: 84 }}>{withBanner(render(x, "front"))}</div>
+                <div style={{ width: 84 }}>{render(x, "front")}</div>
                 {x.custom && <span className="absolute left-2 top-2 rounded-full bg-gold px-1.5 text-[10px] font-semibold leading-4 text-white">For you</span>}
               </button>
             ))}
@@ -236,6 +231,8 @@ export function CardStudio({
       <div data-tour="card-idea" className="mt-5 border-t border-line pt-4">
         {isAdmin ? <AddCustomCardForm projectId={projectId} onAdded={(id) => set({ design: `custom:${id}` })} /> : <CardIdeaForm projectId={projectId} />}
       </div>
+      </div>
+      {notLive && <NotLiveBanner admin={isAdmin} />}
     </section>
   );
 }
