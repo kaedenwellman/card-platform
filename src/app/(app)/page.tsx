@@ -39,6 +39,16 @@ const WORK: Work[] = [
     does: "Shows the club's projects, news, and officers, and signs up new members. The club updates it themselves, no code needed.",
   },
   {
+    href: "https://gosanaz.vercel.app",
+    label: "Gosan Poke & Roll",
+    note: "Restaurant",
+    src: "/examples/gosan-site.webp",
+    w: 2000,
+    h: 1250,
+    builtFor: "Gosan Poke & Roll, a family-owned poke and sushi restaurant in Chandler, Arizona.",
+    does: "Their full menu with prices, pickup and delivery ordering, catering, and hours that show whether they're open right now.",
+  },
+  {
     href: null,
     label: "Diane & Bruce Halle Foundation",
     note: "Grant review app",
@@ -75,7 +85,7 @@ function WorkItem({ w, big }: { w: Work; big?: boolean }) {
   const shot = (
     <>
       <div className="bi-shot overflow-hidden rounded-2xl">
-        <Image src={w.src} alt={w.label} width={w.w} height={w.h} sizes={big ? "(min-width: 768px) 1100px, 100vw" : "(min-width: 768px) 360px, 100vw"} className={`aspect-[16/10] w-full object-cover ${w.pos ?? "object-top"} transition-transform duration-500 group-hover:scale-[1.02]`} />
+        <Image src={w.src} alt={w.label} width={w.w} height={w.h} sizes={big ? "(min-width: 768px) 1100px, 100vw" : "(min-width: 768px) 540px, 100vw"} className={`aspect-[16/10] w-full object-cover ${w.pos ?? "object-top"} transition-transform duration-500 group-hover:scale-[1.02]`} />
       </div>
       <p className="mt-3 flex justify-between gap-4 text-[15px]">
         <span className="font-semibold group-hover:text-gold">
@@ -154,13 +164,13 @@ export default async function Home() {
         </ul>
       </section>
 
-      {/* Work: one featured, three smaller */}
+      {/* Work: one featured, the rest smaller */}
       <section id="work" className="scroll-mt-6 py-16">
         <h2 className="bi-h2">Sites I&apos;ve built</h2>
         <div className="mt-8">
           <WorkItem w={featured} big />
         </div>
-        <div className="mt-10 grid gap-10 md:grid-cols-3 md:gap-6">
+        <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-8">
           {rest.map((w) => (
             <WorkItem key={w.label} w={w} />
           ))}
