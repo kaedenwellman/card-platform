@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Card3D } from "@/components/landing/Card3D";
 import "@/components/landing/looks.css";
 import { CARD_CONCEPTS, CORNERS, type CardConcept as Concept, type Corners } from "@/lib/card-concepts";
@@ -8,6 +8,7 @@ import { MATERIALS, QUANTITIES, getMaterial, money, type Quantity } from "@/lib/
 import { saveCardDesign } from "@/lib/portal-actions";
 import { CardConcept, type CardFace } from "./CardConcept";
 import { AddCustomCardForm, CardIdeaForm, CustomCardFace, RemoveCustomCardButton, type CustomDesign } from "./CustomCard";
+import { NotLiveBanner } from "./NotLiveBanner";
 import { btn, field } from "./forms";
 
 export type CardChoice = { design: string; name: string; line: string; phone: string; email: string; material: string; quantity: Quantity; corners: Corners };
@@ -19,7 +20,8 @@ type Design = { id: string; name: string; vibe: string; custom?: CustomDesign; c
 // wording. Right: how many cards and what they're printed on, with example prices, and Save.
 // When the box is wide enough the two halves sit side by side and line up (container query),
 // otherwise they stack. Underneath: clients can ask for a custom card; Kaeden can upload one.
-// Designs Kaeden made ("Made for you") come first in the picker.
+// Designs Kaeden made ("Made for you") come first in the picker. Until the project is Live, every
+// card preview carries a grey "Not yet live" band (notLive).
 export function CardStudio({
   projectId,
   initial,
@@ -27,6 +29,7 @@ export function CardStudio({
   domain,
   custom,
   isAdmin,
+  notLive,
 }: {
   projectId: string;
   initial: CardChoice;
@@ -34,6 +37,7 @@ export function CardStudio({
   domain: string;
   custom: CustomDesign[];
   isAdmin: boolean;
+  notLive: boolean;
 }) {
   const [c, setC] = useState(initial);
   const [editing, setEditing] = useState(false);
@@ -59,7 +63,13 @@ export function CardStudio({
     ) : (
       <CardConcept concept={d.concept!} face={face} side={side} finish={finish} corners={c.corners} />
     );
-  const wrap = (side: "front" | "back") => <div>{render(current, side, material.finish)}</div>;
+  const withBanner = (card: ReactNode) => (
+    <div className="relative @container">
+      {card}
+      {notLive && <NotLiveBanner corners={c.corners} />}
+    </div>
+  );
+  const wrap = (side: "front" | "back") => withBanner(render(current, side, material.finish));
 
   const save = () =>
     start(async () => {
@@ -78,9 +88,11 @@ export function CardStudio({
               {idx + 1} / {designs.length}
             </span>
           </div>
-          <p className="mt-1 text-sm text-muted">Drag the card to spin it. Tap the arrows to try other designs.</p>
+          <p className="mt-1 text-sm text-muted">
+            Drag the card to spin it. Tap the arrows to try other designs.{notLive && " The grey banner comes off when your site goes live."}
+          </p>
           <div className="mt-2">
-            <Card3D front={wrap("front")} back={wrap("back")} label={`${current.name} card for ${c.name || "you"}, front and back`} />
+            <Card3D front={wrap("front")} back={wrap("back")} label={`${current.name} card for ${c.name || "you"}, front and back${notLive ? ", not yet live" : ""}`} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => go(-1)} aria-label="Previous design" className="size-11 shrink-0 rounded-full border border-line bg-white text-xl hover:border-gold">
@@ -123,7 +135,7 @@ export function CardStudio({
                 onClick={() => set({ design: x.id })}
                 className={`relative flex w-[92px] shrink-0 snap-start items-center justify-center rounded-lg p-1 ${x.id === current.id ? "bg-white ring-2 ring-gold" : "hover:bg-white"}`}
               >
-                <div style={{ width: 84 }}>{render(x, "front")}</div>
+                <div style={{ width: 84 }}>{withBanner(render(x, "front"))}</div>
                 {x.custom && <span className="absolute left-2 top-2 rounded-full bg-gold px-1.5 text-[10px] font-semibold leading-4 text-white">For you</span>}
               </button>
             ))}

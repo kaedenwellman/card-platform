@@ -114,7 +114,7 @@ export default async function ProjectPage({ params }: PageProps<"/portal/[id]">)
         </div>
       </div>
       <div className="min-w-0 lg:col-span-2">
-        <CardStudio projectId={p.id} initial={card} qrSvg={qr} domain={hostOf(qrTarget) ?? "your-site.com"} custom={custom} isAdmin={isAdmin} />
+        <CardStudio projectId={p.id} initial={card} qrSvg={qr} domain={hostOf(qrTarget) ?? "your-site.com"} custom={custom} isAdmin={isAdmin} notLive={p.stage !== "launched"} />
       </div>
     </div>
   );
